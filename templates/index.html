@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ArchAI 3D · Design Studio</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <script type="importmap">
+    {"imports":{"three":"/static/vendor/three/build/three.module.js","three/addons/":"/static/vendor/three/examples/jsm/"}}
+  </script>
+  <script type="module" src="/static/studio.js"></script>
+</head>
+{% from "icons.html" import icon %}
+<body class="studio-shell{% if config.PUBLIC_DEMO %} public-demo{% endif %}">
+  {% if config.PUBLIC_DEMO %}<div class="public-demo-notice">Public demo · Create and export designs during this session. Saved examples are read-only.</div>{% endif %}
+<header class="topbar">
+  <a class="brand" id="home-open" href="/home" aria-label="ArchAI 3D home"><span class="brand-mark">{{ icon('cube') }}</span><span>ArchAI <b>3D</b></span></a>
+  <div class="project-header">
+    <input id="name" class="project-name" maxlength="80" aria-label="Project name" title="Rename current project">
+    <p class="project-meta" id="project-meta">Opening studio…</p>
+  </div>
+  <div class="top-actions">
+    <button id="new-open" aria-label="New project" title="New project">{{ icon('plus') }}<span>New project</span></button>
+    <button id="projects-open" aria-label="Projects" title="Saved projects">{{ icon('folder') }}<span>Projects</span></button>
+    <button id="settings-open" aria-label="Settings" title="Workspace and graphics settings">{{ icon('settings') }}<span>Settings</span></button>
+    <button id="save" class="primary" aria-label="Save project" title="Save project">{{ icon('save') }}<span>Save project</span></button>
+  </div>
+</header>
+<main class="studio-main">
+  <div class="studio-grid">
+    <aside class="workflow-rail">
+      <nav class="tabs workflow-tabs" aria-label="Workflow">
+        <button data-editor="plot" aria-pressed="true" aria-controls="editor-plot">{{ icon('plot') }}<span>Plot Configuration</span></button>
+        <button data-editor="suggested" aria-pressed="false" aria-controls="editor-suggested">{{ icon('models') }}<span>Suggested Models</span></button>
+        <button data-editor="studio" aria-pressed="false" aria-controls="editor-design">{{ icon('cube') }}<span>Design Studio</span></button>
+        <button data-editor="chat" aria-pressed="false" aria-controls="editor-chat">{{ icon('chat') }}<span>AI Assistant</span></button>
+      </nav>
+      <div class="rail-footer">{{ icon('info') }}<span>Conceptual designs</span></div>
+    </aside>
+    <aside class="panel editor" aria-label="Project editor">
+      <div class="inspector-heading">{{ icon('sliders') }}<h2>Properties</h2></div>
+      <section id="editor-design" class="editor-content" hidden>
+        <details class="studio-settings"><summary>Building configuration</summary><div id="brief"></div></details>
+        <div class="section-rule"></div>
+        <div class="row between"><h2>Storeys</h2><button id="add-floor" class="chip">＋ Add floor</button></div>
+        <p id="stair-layout-summary" class="small muted stair-layout-summary" hidden></p>
+        <div id="floor-editor"></div>
+        <details id="model-details">
+          <summary>Model details</summary>
+          <div class="model-detail-fields">
+            <details class="measured-rooms"><summary>Measured rooms</summary><div id="details-rooms"></div></details>
+            <div class="row between"><h3>Selected item</h3><div class="row history-actions"><button id="component-undo" class="chip" aria-label="Undo" title="Undo last component change" disabled>{{ icon('undo') }}</button><button id="component-redo" class="chip" aria-label="Redo" title="Redo component change" disabled>{{ icon('redo') }}</button></div></div>
+            <label>Component<select id="component-selection"></select></label>
+            <label>Measurement units<select id="component-unit"><option value="m">Meters</option><option value="ft">Feet</option><option value="in">Inches</option></select></label>
+            <p id="component-position" class="small muted"></p>
+            <div id="component-fields"></div>
+            <section id="gate-tools" class="editor-group" hidden>
+              <div id="gate-plot-preview" class="gate-plot-preview"></div>
+              <p class="small muted">Left and right are viewed from outside the boundary, facing the plot. Click along the selected boundary or use the position slider.</p>
+              <div id="gate-preview" class="gate-preview"></div>
+              <button id="gate-preview-toggle" type="button">Open preview gate</button>
+              <div id="gate-warnings" class="small muted"></div>
+            </section>
+            <section class="editor-group reference-editor" aria-label="Design reference">
+              <label>Reference image<input id="component-reference" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <img id="reference-preview" alt="Uploaded architectural reference" hidden>
+              <div class="row wrap"><button id="reference-analyze" type="button" disabled>Analyze in browser</button><button id="reference-model" type="button" hidden disabled>Analyze with local AI</button><button id="reference-remove" type="button" disabled>Remove reference</button></div>
+              <p id="reference-status" class="small muted" role="status">JPG, PNG or WEBP · up to 5 MB</p>
+            </section>
+            <div class="row wrap"><button id="component-apply" class="primary" type="button">Apply changes</button><button id="component-cancel" type="button">Cancel edits</button><button id="component-reset" type="button">Reset to default</button><button id="component-duplicate" type="button" hidden>Duplicate item</button><button id="component-delete" type="button" hidden>Delete item</button></div>
+            <p id="component-status" class="small" role="status"></p>
+          </div>
+        </details>
+      </section>
+      <section id="editor-plot" class="editor-content">
+        <h2>Plot Configuration</h2>
+        <div class="fields">
+          <label>Preset<select id="plot-preset"></select></label>
+          <label>Area<input id="plot-size" type="number" min="0.000001" step="any"></label>
+          <label>Area units<select id="plot-area-unit"></select></label>
+          <label>Length units<select id="plot-unit"><option value="m">Meters</option><option value="ft">Feet</option><option value="in">Inches</option></select></label>
+          <label>Square feet per Marla<select id="plot-standard"><option>225</option><option>250</option><option>272.25</option><option value="custom">Custom</option></select></label>
+          <label id="plot-marla-custom" hidden>Custom square feet<input id="plot-marla" type="number" min="50" max="1000" step="any"></label>
+          <label>Marla per Kanal<input id="plot-kanal" type="number" min="1" max="200" step="any"></label>
+        </div>
+        <div class="row wrap"><button id="suggest-dimensions" class="outline">Suggest dimensions</button><button id="custom-dimensions" class="outline">Custom dimensions</button></div>
+        <div id="plot-options" class="fields"></div>
+        <div class="fields">
+          <label>Dimension calculation<select id="plot-solve"><option value="manual">Manual</option><option value="width">Calculate width from length</option><option value="length">Calculate length from width</option></select></label>
+          <label>Width<input id="plot-width" type="number" min="0" step="any"></label>
+          <label>Length<input id="plot-length" type="number" min="0" step="any"></label>
+        </div>
+        <figure class="plot-diagram"><canvas id="plot-preview" width="460" height="250" aria-label="Dimensioned plot and design compass"></canvas><figcaption>Compass directions are a design reference. Click inside the plot to rotate the reference.</figcaption></figure>
+        <label>Front-facing boundary<select id="plot-front"><option>North</option><option>East</option><option>South</option><option>West</option></select></label>
+        <details>
+          <summary>Building setbacks</summary>
+          <div class="fields">
+            <label>Design rotation (°)<input id="plot-orientation" type="number" min="0" max="359.99" step=".01"></label>
+            <label>Minimum open space (%)<input id="plot-open" type="number" min="0" max="95" step="1"></label>
+            <label>North (m)<input id="setback-North" type="number" min="0" max="200" step="any" placeholder="Automatic"></label>
+            <label>East (m)<input id="setback-East" type="number" min="0" max="200" step="any" placeholder="Automatic"></label>
+            <label>South (m)<input id="setback-South" type="number" min="0" max="200" step="any" placeholder="Automatic"></label>
+            <label>West (m)<input id="setback-West" type="number" min="0" max="200" step="any" placeholder="Automatic"></label>
+          </div>
+        </details>
+        <div id="plot-roads" class="fields" aria-label="Road-facing edges"></div>
+        <div class="section-rule"></div>
+        <h2>Building brief</h2>
+        <label>Building type<select id="recommend-kind"></select></label>
+        <label class="toggle"><input id="recommend-basement" type="checkbox"> Include a basement</label>
+        <label>Above-ground storeys<select id="recommend-floors"><option value="0">Suggest a storey count</option></select></label>
+        <section id="plot-area" class="plot-summary" aria-labelledby="plot-summary-heading">
+          <div class="plot-summary-heading">
+            <h3 id="plot-summary-heading">{{ icon('plot') }} Plot summary</h3>
+            <span id="plot-summary-status" class="plot-badge" role="status"></span>
+          </div>
+          <dl id="plot-metrics" class="plot-metrics"></dl>
+          <div id="plot-utilization" class="plot-utilization" hidden>
+            <div><span id="plot-meter-label">Footprint utilization</span><strong id="plot-percent"></strong></div>
+            <progress id="plot-meter" aria-labelledby="plot-meter-label" max="100"></progress>
+          </div>
+          <p id="plot-summary-message" class="small" aria-live="polite" hidden></p>
+        </section>
+        <button id="confirm-dimensions" class="primary wide">Continue to Suggested Models</button>
+        <button id="scratch-design" class="outline wide">Design From Scratch</button>
+      </section>
+      <section id="editor-suggested" class="editor-content" hidden>
+        <h2>Suggested models</h2>
+        <button id="recommend-design" class="outline wide">Regenerate suggestions</button>
+        <div id="recommend-results" aria-live="polite"></div>
+      </section>
+      <section id="editor-chat" class="editor-content" hidden>
+        <h2>Design assistant</h2>
+        <p id="assistant-context" class="assistant-context small"></p>
+        <p class="muted small">Offline NLP · English and Roman Urdu</p>
+        <div class="row wrap assistant-prompts">
+          <button type="button" class="chip" data-prompt="Increase the ground floor bedroom length by 1 foot">Resize a bedroom</button>
+          <button type="button" class="chip" data-prompt="Move the ground floor kitchen to North Left">Move the kitchen</button>
+          <button type="button" class="chip" data-prompt="Move the main gate to West Center">Move the gate</button>
+        </div>
+        <div class="messages" id="messages" role="log" aria-live="polite"></div>
+        <div id="assistant-result" class="assistant-result small" hidden></div>
+        <p id="assistant-working" class="small muted" role="status" hidden>Checking the layout and geometry...</p>
+        <form id="chat-form">
+          <textarea id="chat-input" maxlength="500" rows="3" placeholder="Move the main gate to the south side…" aria-label="Message the design assistant" required></textarea>
+          <button id="send-chat" class="primary wide" type="submit">Send message</button>
+        </form>
+        <button id="assistant-undo" class="outline" type="button" disabled>Undo last AI change</button>
+      </section>
+      <div class="editor-footer" id="design-generate" hidden><button id="generate" class="primary wide">Generate design</button>
+        <div id="layout-recovery" hidden>
+          <p id="layout-recovery-error" class="small" role="status"></p>
+          <button id="layout-alternatives" class="outline wide" type="button">Review same-plot alternatives</button>
+        </div>
+      </div>
+    </aside>
+    <section class="workspace" aria-label="Design previews">
+      <article class="panel viewport-panel" id="viewport-panel">
+        <div class="panel-heading">
+          <div class="viewport-heading">{{ icon('cube') }}<h2 id="view-title">Building exterior</h2></div>
+          <div class="tabs view-tabs" aria-label="Preview mode">
+            <button data-view="exterior" aria-pressed="true">Exterior</button>
+            <button data-view="floor" aria-pressed="false">Floor</button>
+            <button data-view="tour" aria-pressed="false">Guided Tour</button>
+          </div>
+        </div>
+        <div class="viewport" id="viewport">
+          <div class="scene-label" id="scene-label">Perspective</div>
+          <div id="orientation-cube" class="orientation-cube" role="group" aria-label="Orientation cube">
+            <div class="cube-shape">
+              <button type="button" class="cube-top" data-cube-view="top" aria-label="Cube top" title="Top view">TOP</button>
+              <button type="button" class="cube-front" data-cube-view="front" aria-label="Cube front" title="Front view">FRONT</button>
+              <button type="button" class="cube-right" data-cube-view="right" aria-label="Cube right" title="Right view">RIGHT</button>
+            </div>
+            <div class="cube-other">
+              <button type="button" data-cube-view="left" aria-label="Cube left" title="Left view">L</button>
+              <button type="button" data-cube-view="back" aria-label="Cube back" title="Back view">B</button>
+            </div>
+          </div>
+          <div id="tour-inspection" class="tour-inspection" hidden>
+            <strong id="tour-inspection-name"></strong>
+            <span id="tour-inspection-size"></span>
+          </div>
+          <div class="viewport-message" id="viewport-message" hidden></div>
+          <div class="walk-hud" id="walk-hud" hidden><span id="walk-level">Ground floor</span><button id="return-outside">Exit walkthrough</button></div>
+          <div id="joystick" aria-hidden="true" hidden><span></span></div>
+          <button id="use-lift" class="lift-button" hidden>Use elevator</button>
+          <button id="walk-gate" class="walk-gate" hidden>Toggle gate</button>
+          <div id="walk-controls" class="walk-controls" aria-label="Manual movement" hidden>
+            <button type="button" data-walk-key="KeyA" aria-label="Left" title="Left (A)">←</button>
+            <button type="button" data-walk-key="KeyW" aria-label="Forward" title="Forward (W)">↑</button>
+            <button type="button" data-walk-key="KeyS" aria-label="Backward" title="Backward (S)">↓</button>
+            <button type="button" data-walk-key="KeyD" aria-label="Right" title="Right (D)">→</button>
+          </div>
+        </div>
+        <div class="view-toolbar">
+          <label>Storey <select id="view-floor" aria-label="Displayed storey"></select></label>
+          <div id="floor-shortcuts" class="row wrap" aria-label="Storey views"></div>
+          <a class="plan-shortcut" href="#floor-plan-panel">Floor plan</a>
+          <div id="orbit-controls">
+            <div class="camera-controls" role="group" aria-label="Camera views">
+              <button type="button" data-camera="front" aria-pressed="false">Front</button>
+              <button type="button" data-camera="back" aria-pressed="false">Back</button>
+              <button type="button" data-camera="left" aria-pressed="false">Left</button>
+              <button type="button" data-camera="right" aria-pressed="false">Right</button>
+              <button type="button" data-camera="top" aria-pressed="false">Top</button>
+              <button type="button" data-camera="perspective" aria-pressed="true">Perspective</button>
+            </div>
+            <div class="camera-controls" role="group" aria-label="Camera motion">
+              <button type="button" id="auto-rotate" aria-pressed="false">Auto Rotate</button>
+              <button type="button" id="pause-rotation" disabled>Pause Rotation</button>
+              <button type="button" id="reset-camera" aria-label="Reset Camera" title="Reset camera">{{ icon('reset') }}</button>
+              <button type="button" id="zoom-in" aria-label="Zoom In" title="Zoom in">{{ icon('zoom-in') }}</button>
+              <button type="button" id="zoom-out" aria-label="Zoom Out" title="Zoom out">{{ icon('zoom-out') }}</button>
+              <button type="button" id="model-fullscreen" aria-label="Full Screen" title="Full screen">{{ icon('expand') }}</button>
+            </div>
+            <div class="row wrap" role="group" aria-label="Model visibility">
+              <label class="toggle"><input id="hide-roof" type="checkbox"> Hide roof</label>
+              <label class="toggle"><input id="cutaway" type="checkbox"> Cutaway</label>
+              <label class="toggle"><input id="hide-partitions" type="checkbox"> Hide interior walls</label>
+              <label class="toggle"><input id="explode" type="checkbox"> Explode</label>
+              <button type="button" id="reassemble">Reassemble Building</button>
+            </div>
+          </div>
+          <p class="muted small" id="view-hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+        </div>
+        <section id="guided-panel" class="guided-panel" aria-label="Automatic walkthrough" hidden>
+          <div class="tour-options">
+            <label>Tour <select id="tour-selection"></select></label>
+            <label>Walking speed <select id="tour-speed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label>
+          </div>
+          <div class="tour-buttons" role="group" aria-label="Tour playback">
+            <button id="tour-start" type="button" class="primary">Start Automatic Tour</button>
+            <button id="tour-pause" type="button" disabled>Pause Tour</button>
+            <button id="tour-resume" type="button" disabled>Resume Tour</button>
+            <button id="tour-stop" type="button" disabled>Stop Tour</button>
+            <button id="tour-restart" type="button" disabled>Restart Tour</button>
+          </div>
+          <div class="tour-buttons" role="group" aria-label="Walkthrough and display modes">
+            <button id="tour-fullscreen" type="button">Full Screen</button>
+            <button id="tour-manual" type="button">Manual Walkthrough Mode</button>
+            <button id="tour-exterior" type="button">Return to Exterior View</button>
+          </div>
+          <div class="tour-readout">
+            <div><b>Current floor</b><span id="tour-floor">—</span></div>
+            <div><b>Current room or area</b><span id="tour-room">—</span></div>
+            <div><b>Rooms visited</b><span id="tour-visited">0</span></div>
+            <div><b>Total accessible rooms</b><span id="tour-total">—</span></div>
+          </div>
+          <div class="tour-progress"><progress id="tour-progress" max="100" value="0" aria-label="Tour progress"></progress><output id="tour-percent" for="tour-progress">0%</output></div>
+          <p id="tour-status" class="small muted" role="status"></p>
+          <details id="tour-inaccessible" class="small" hidden><summary id="tour-inaccessible-summary"></summary><ul id="tour-inaccessible-list"></ul></details>
+        </section>
+      </article>
+      <article class="panel plan-panel" id="floor-plan-panel">
+        <div class="panel-heading"><div><p class="eyebrow">Measured layout</p><h2 id="plan-title">Ground floor plan</h2></div>
+          <div class="row wrap"><button id="export-plan" class="outline">Export plan PNG</button><button id="export-model" class="outline">Export model GLB</button><button id="export-open" class="outline">More exports</button></div>
+        </div>
+        <div class="plan-controls row wrap" role="group" aria-label="Plan view controls">
+          <button class="chip" id="plan-zoom-in" type="button" title="Zoom in" aria-label="Zoom into floor plan">{{ icon('zoom-in') }}</button>
+          <button class="chip" id="plan-zoom-out" type="button" title="Zoom out" aria-label="Zoom out of floor plan">{{ icon('zoom-out') }}</button>
+          <button class="chip" id="plan-reset" type="button">Fit plan</button>
+          <button class="chip" id="plan-fullscreen" type="button" aria-pressed="false">Full screen plan</button>
+          <span class="small muted">Drag the background to pan</span>
+        </div>
+        <div id="plan-frame"></div>
+        <p id="room-info" class="small muted plan-caption" aria-live="polite">Select a room to inspect its measurements.</p>
+      </article>
+    </section>
+  </div>
+  <footer>ArchAI 3D · Conceptual architectural visualizations. For construction or structural engineering, consult a qualified professional.</footer>
+</main>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<dialog id="new-dialog"><form id="new-form"><div class="row between"><h2>New project</h2><button type="button" data-close="new-dialog" aria-label="Close new project">×</button></div>
+  <label>Project name<input id="new-name" maxlength="80" placeholder="e.g. Garden House" required></label>
+  <label>Building type<select id="new-kind"></select></label>
+  <label class="toggle"><input id="new-basement" type="checkbox"> Include a basement</label>
+  <label>Storeys<input id="new-count" type="number" min="1" max="12" value="3" required></label>
+  <button type="submit" class="primary wide">Create project</button>
+</form></dialog>
+<dialog id="projects-dialog"><form method="dialog"><div class="row between"><h2>Saved projects</h2><button aria-label="Close saved projects">×</button></div></form><div id="project-list"></div></dialog>
+<dialog id="history-dialog">
+  <div class="row between"><h2>Project history</h2><button data-close="history-dialog" aria-label="Close project history">×</button></div>
+  <div id="history-list" class="editor-group"></div>
+</dialog>
+<dialog id="project-action-dialog"><form id="project-action-form"><div class="row between"><h2 id="project-action-title"></h2><button type="button" data-close="project-action-dialog" aria-label="Close project action">×</button></div>
+  <label>Project name<input id="project-action-name" maxlength="80" required></label><button id="project-action-submit" class="primary" type="submit">Save</button></form></dialog>
+<dialog id="export-dialog"><form method="dialog"><div class="row between"><h2>Export current design</h2><button aria-label="Close export options">×</button></div></form>
+  <div class="row wrap"><button id="export-pdf">All floor plans PDF</button><button id="export-gltf">Model glTF</button><button id="export-json">Requirements JSON</button><button id="export-dimensions">Dimension report</button></div></dialog>
+<dialog id="settings-dialog"><form method="dialog"><div class="row between"><h2>Viewport settings</h2><button aria-label="Close settings">×</button></div></form>
+  <label class="toggle"><input id="shadows" type="checkbox" checked> Render shadows</label>
+  <label>Graphics quality<select id="graphics-quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+  <label>Lighting preview<select id="lighting-preview"><option value="day">Day</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
+  <label>Walk speed <input id="speed" type="range" min="1" max="5" step=".25" value="2.5"></label>
+  <p class="small muted" id="provider-label"></p>
+</dialog>
+</body>
+</html>
