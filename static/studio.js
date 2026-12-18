@@ -3,6 +3,7 @@ import { drawPlan, planImage, planViewport } from "./plan.js";
 import { ComponentEditor } from "./component-editor.js";
 import { dimensionReport, plansPdf } from "./exports.js";
 import { materialPalette } from "./architectural-surface.js";
+import { browserStorage, projectLibrary, projectReferenceAnalyses } from "./browser-storage.js";
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -24,6 +25,7 @@ function button(label, className, handler) {
 }
 
 async function api(path, method = "GET", data) {
+  if (browserStorage && path.startsWith("/api/projects")) return projectLibrary(path, method, data);
   const settings = { method };
   if (data !== undefined) Object.assign(settings, {
     headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
@@ -857,7 +859,14 @@ async function savedProjects(trigger) {
       row.append(item, actions);
       return row;
     });
-    $("project-list").replaceChildren(...(items.length ? items : ["Saved projects will appear here."]));
+    const list = $("project-list");
+    list.replaceChildren(...(items.length ? items : ["Saved projects will appear here."]));
+    if (browserStorage) {
+      const note = document.createElement("p");
+      note.className = "small muted";
+      note.textContent = "Saved in this browser. Export a copy to keep your work if you clear site data.";
+      list.prepend(note);
+    }
     if (!$("projects-dialog").open) $("projects-dialog").showModal();
   });
 }
@@ -995,7 +1004,7 @@ function bind() {
     if (session !== state.session) return;
     state.id = result.id;
     if (revision === state.revision) { state.unsaved = false; status(); }
-    announce("Project saved locally.");
+    announce(browserStorage ? "Project saved in this browser." : "Project saved locally.");
   });
   for (const prompt of all("[data-prompt]")) prompt.onclick = () => {
     $("chat-input").value = prompt.dataset.prompt;
@@ -1027,9 +1036,13 @@ function bind() {
       $("assistant-working").hidden = false;
       $("assistant-result").hidden = true;
       try {
-        const result = await api("/api/chat", "POST", {
+        const request = {
           message, project: state.project, active: state.editorFloor, pending: state.pending, component: componentEditor?.selected,
-        });
+        };
+        if (browserStorage && /\b(reference|uploaded|sketch|tasveer)\b/i.test(message + " " + state.pending)) {
+          request.referenceAnalyses = await projectReferenceAnalyses(request.project);
+        }
+        const result = await api("/api/chat", "POST", request);
         if (state.messages !== conversation) return;
         if (revision !== state.revision) {
           state.messages.push({ role: "assistant", text: "The brief changed while I was solving. Send the request again to apply it to the latest draft." });

@@ -26,6 +26,7 @@ if os.getenv("ARCHAI_PUBLIC_DEMO") != "1":
 app = Flask(__name__)
 MAX_IMAGE = 5 * 1024 * 1024
 app.config.update(MAX_CONTENT_LENGTH=MAX_IMAGE + 65536, DATABASE=ROOT / "data" / "archai.sqlite3")
+app.config["BROWSER_STORAGE"] = os.getenv("VERCEL") == "1" or not os.access(ROOT, os.W_OK)
 
 def database():
     path = Path(app.config["DATABASE"])
@@ -89,6 +90,12 @@ def database_error(error):
 @app.get("/")
 def index():
     return render_template("index.html")
+
+@app.before_request
+def browser_storage_routes():
+    resource = request.path.split("/")[:3]
+    if app.config["BROWSER_STORAGE"] and resource in (["", "api", "projects"], ["", "api", "references"]):
+        return jsonify(error="The hosted studio stores projects and references in your browser."), 409
 
 @app.get("/home")
 def home():
@@ -213,6 +220,16 @@ def chat():
     contextual_message = with_context(message.strip(), pending)
     try:
         def resolve_reference(digest, kind):
+            if app.config["BROWSER_STORAGE"]:
+                analyses = data.get("referenceAnalyses")
+                by_kind = analyses.get(digest) if isinstance(analyses, dict) else None
+                settings = by_kind.get(kind) if isinstance(by_kind, dict) else None
+                if not settings:
+                    raise ComponentError("Analyze the browser-saved reference in the component editor first.")
+                return {
+                    key: value for key, value in component_values(kind, settings).items()
+                    if key in ("color", "material", "style", "shape", "pattern")
+                }
             with closing(database()) as db:
                 row = get_reference(db, digest)
             analysis = json.loads(row["analyses"]).get(kind)

@@ -1,6 +1,7 @@
 import { GatePreview } from "./gate.js";
 import { gatePlotPreview, localImageSuggestions, previewGatePlacement } from "./component-visuals.js";
 import { materialPalette } from "./architectural-surface.js";
+import { browserStorage, loadReference, saveReferenceAnalysis, storeReference } from "./browser-storage.js";
 
 const $ = id => document.getElementById(id);
 const sides = ["North", "East", "South", "West"];
@@ -69,7 +70,7 @@ export class ComponentEditor {
     };
     $("component-reference").onchange = event => this.upload(event.target.files[0]);
     $("reference-analyze").onclick = () => this.analyze();
-    $("reference-model").hidden = !localVisionConfigured;
+    $("reference-model").hidden = browserStorage || !localVisionConfigured;
     $("reference-model").onclick = () => this.analyze(true);
     $("reference-remove").onclick = () => {
       delete this.draft.reference;
@@ -420,7 +421,22 @@ export class ComponentEditor {
     const ref = this.draft?.reference;
     const preview = $("reference-preview");
     preview.hidden = !ref;
-    if (ref) preview.src = "/api/references/" + ref;
+    if (browserStorage) {
+      if (this.referencePreviewUrl) URL.revokeObjectURL(this.referencePreviewUrl);
+      this.referencePreviewUrl = null;
+      preview.removeAttribute("src");
+      const render = Symbol();
+      this.referenceRender = render;
+      if (ref) loadReference(ref).then(file => {
+        if (this.referenceRender !== render) return;
+        this.referencePreviewUrl = URL.createObjectURL(file);
+        preview.src = this.referencePreviewUrl;
+      }).catch(error => {
+        if (this.referenceRender !== render) return;
+        preview.hidden = true;
+        $("reference-status").textContent = error.message;
+      });
+    } else if (ref) preview.src = "/api/references/" + ref;
     else preview.removeAttribute("src");
     $("reference-analyze").disabled = !ref || this.processing;
     $("reference-model").disabled = !ref || this.processing;
@@ -436,13 +452,18 @@ export class ComponentEditor {
       }
       const bitmap = await createImageBitmap(file);
       bitmap.close();
-      const body = new FormData();
-      body.set("image", file);
-      const response = await fetch("/api/references", { method: "POST", body });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      let id;
+      if (browserStorage) id = await storeReference(file);
+      else {
+        const body = new FormData();
+        body.set("image", file);
+        const response = await fetch("/api/references", { method: "POST", body });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        id = result.id;
+      }
       if (this.draft !== draft) return;
-      this.draft.reference = result.id;
+      this.draft.reference = id;
       $("reference-status").textContent = "Reference saved locally. Analyze it or adjust the controls manually, then apply changes.";
     });
   }
@@ -455,17 +476,25 @@ export class ComponentEditor {
       $("reference-status").textContent = model ? "Analyzing with the installed local vision model…" :
         "Estimating colors and visual features in this browser…";
       let payload = { kind, mode: "local-model" };
-      if (!model) {
+      let settings;
+      if (browserStorage) {
+        const file = await loadReference(id);
+        settings = await localImageSuggestions(file, kind, this.schemas[kind]);
+        await saveReferenceAnalysis(id, kind, settings);
+      } else if (!model) {
         const image = await fetch("/api/references/" + id);
         if (!image.ok) throw new Error("The reference image is unavailable.");
         payload = { kind, settings: await localImageSuggestions(await image.blob(), kind, this.schemas[kind]) };
       }
-      const saved = await fetch("/api/references/" + id + "/analysis", { method: "PUT",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      const result = await saved.json();
-      if (!saved.ok) throw new Error(result.error);
+      if (!browserStorage) {
+        const saved = await fetch("/api/references/" + id + "/analysis", { method: "PUT",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const result = await saved.json();
+        if (!saved.ok) throw new Error(result.error);
+        settings = result.settings;
+      }
       if (this.draft !== draft) return;
-      Object.assign(this.draft, result.settings);
+      Object.assign(this.draft, settings);
       this.renderFields();
       $("reference-status").textContent = "Approximate suggestions. Check the shape, color and material, then apply changes.";
     });

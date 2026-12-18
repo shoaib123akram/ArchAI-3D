@@ -12,7 +12,7 @@
   <script type="module" src="/static/studio.js"></script>
 </head>
 {% from "icons.html" import icon %}
-<body class="studio-shell{% if config.PUBLIC_DEMO %} public-demo{% endif %}">
+<body class="studio-shell{% if config.PUBLIC_DEMO %} public-demo{% endif %}"{% if config.BROWSER_STORAGE %} data-storage="browser"{% endif %}>
   {% if config.PUBLIC_DEMO %}<div class="public-demo-notice">Public demo · Create and export designs during this session. Saved examples are read-only.</div>{% endif %}
 <header class="topbar">
   <a class="brand" id="home-open" href="/home" aria-label="ArchAI 3D home"><span class="brand-mark">{{ icon('cube') }}</span><span>ArchAI <b>3D</b></span></a>
