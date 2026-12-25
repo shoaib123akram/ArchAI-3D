@@ -12,7 +12,7 @@ import { themeColors } from "./theme.js";
 const theme = themeColors();
 
 const studioLighting = {
-  day: [theme("viewport"), 2.18, 1.68, .44, 0, "#fff3e4"],
+  day: [theme("viewport-day"), 2.18, 1.68, .44, 0, "#fff3e4"],
   evening: [theme("viewport-evening"), 1.30, 1.19, .26, .32, "#ffd8b3"],
   night: [theme("viewport-night"), .38, .80, .12, .65, "#d6e2ff"],
 };

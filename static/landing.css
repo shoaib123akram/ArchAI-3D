@@ -32,10 +32,10 @@ h1,h2,h3{font-weight:500}
 .hero{min-height:min(730px,calc(100svh - 76px));display:grid;grid-template-columns:minmax(340px,.81fr) minmax(0,1.45fr);align-items:center;padding-block:32px;position:relative}
 .hero-copy{position:relative;z-index:1;padding:18px 0 28px}
 .hero h1{font-family:var(--serif);font-size:clamp(2.6rem,4.1vw,4.35rem);letter-spacing:-.063em;line-height:1.01}
-.hero h1 em{font-weight:400;color:var(--accent-ink)}
+.hero h1 em{font-weight:400;color:var(--hero-heading)}
 .hero-copy>p{font-size:clamp(.92rem,1.25vw,1.1rem);max-width:35ch;line-height:1.66;color:var(--muted);margin-top:24px}
 .hero-figure{min-width:0;align-self:center}
-.showcase-stage{position:relative;overflow:hidden;isolation:isolate;background:var(--viewport)}
+.showcase-stage{position:relative;overflow:hidden;isolation:isolate;background-color:var(--viewport);background-image:var(--showcase-backdrop)}
 .stage-poster,.showcase-stage canvas{width:100%;height:100%;display:block;position:absolute;inset:0}
 .stage-poster{object-fit:contain}
 .showcase-stage canvas{visibility:hidden;touch-action:pan-y!important;cursor:grab}
@@ -44,15 +44,15 @@ h1,h2,h3{font-weight:500}
 .showcase-stage[data-ready] canvas{visibility:visible}
 .hero-stage{width:100%;aspect-ratio:1.28;border:1px solid var(--line);border-radius:9px;max-height:645px;box-shadow:0 6px 22px var(--shadow)}
 .hero-figure figcaption{display:flex;justify-content:space-between;gap:12px;padding:13px 0;color:var(--muted);font-size:.77rem}
-.interactive-hint{color:var(--accent-ink)}
+.interactive-hint{color:var(--hero-hint)}
 .section{padding-block:clamp(65px,8.5vw,116px);scroll-margin-top:76px}
 #home{scroll-margin-top:76px}
 .section-heading{margin-bottom:34px;display:flex;align-items:end;justify-content:space-between;gap:22px}
 .section-heading h2,.closing h2{font:500 clamp(2rem,4vw,4rem)/1.05 var(--serif);letter-spacing:-.052em;max-width:17ch}
 .section-heading p{color:var(--muted);font-size:.94rem;line-height:1.6;max-width:33ch}
-.process-section{background:var(--panel-raised);border-block:1px solid var(--line)}
+.process-section{background:var(--header);border-block:1px solid var(--line)}
 .process{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:14px;padding:0;margin:0}
-.process li{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel);box-shadow:0 2px 8px var(--shadow)}
+.process li{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--process-card);box-shadow:0 2px 8px var(--shadow)}
 .process li>div{padding:16px}
 .step-number{color:var(--accent-ink);font-size:.74rem}
 .process h3{font:500 1.28rem/1.15 var(--serif);margin-top:7px}

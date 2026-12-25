@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15212C">
+  <meta name="theme-color" content="#191815">
   <title>ArchAI 3D · Design Studio</title>
   <link rel="icon" href="{{ url_for('static', filename='showcase/favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
@@ -137,6 +137,7 @@
       <section id="editor-views" class="editor-content" hidden>
         <h2>Building Views</h2>
         <div class="inspection-presets" role="group" aria-label="Building viewpoints">
+          <button type="button" data-inspection="full">Full building view</button>
           <button type="button" data-inspection="front">Front elevation</button>
           <button type="button" data-inspection="left">Left elevation</button>
           <button type="button" data-inspection="right">Right elevation</button>

@@ -232,14 +232,15 @@ export class ShowcaseView {
     } else {
       const section = view === "cutaway";
       this.visibleParts({ yard: !section, roof: !section, cut: section, below: section });
+      const perspective = [.68,.42,1];
       const angles = {
-        hero: [.68,.42,1], front: [0,.001,1], left: [-1,.001,0], right: [1,.001,0],
+        full: perspective, front: [0,.001,1], left: [-1,.001,0], right: [1,.001,0],
         rear: [0,.001,-1], orbit: [.8,.62,1], aerial: [.01,1,.02], cutaway: [.64,1.16,1],
       };
       const ground = bounds({ x: 0, z: 0, width: plot.width, length: plot.length }, -.45, 1.5, .55);
       const frame = section ? bounds(footprint, floors[0].y, roof.y - floors[0].y, 1.25)
         : view === "orbit" ? site : [building, ground];
-      this.fit(frame, direction(...(angles[view] ?? angles.hero)), 37, animate,
+      this.fit(frame, direction(...(angles[view] ?? perspective)), 37, animate,
         { orbit: view === "orbit", padding: view === "hero" ? .94 : rangePadding, raise: view === "hero" ? .17 : 0 });
     }
     this.host.dataset.view = view;

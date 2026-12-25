@@ -417,6 +417,7 @@ dialog { max-height: calc(100dvh - 2rem); overflow: auto; }
 .inspection-measures dt { color: var(--muted); font-size: .77rem; }
 .inspection-measures dd { margin: .19rem 0 0; font-variant-numeric: tabular-nums; }
 .inspection-measures div:first-child { grid-column: 1 / -1; }
+.inspection-stage { background-image: var(--showcase-backdrop); }
 .inspection-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y !important; cursor: grab; }
 .inspection-stage canvas:active { cursor: grabbing; }
 .inspection-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }

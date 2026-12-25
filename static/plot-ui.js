@@ -360,7 +360,7 @@ export class PlotEditor {
     ctx.strokeStyle = color("accent-ink");
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, h);
-    ctx.strokeStyle = color("drawing-road");
+    ctx.strokeStyle = color("plot-road");
     ctx.lineWidth = 5;
     const sides = { North: [x, y, x + w, y], East: [x + w, y, x + w, y + h], South: [x, y + h, x + w, y + h], West: [x, y, x, y + h] };
     for (const side of this.state.project.roads) {
