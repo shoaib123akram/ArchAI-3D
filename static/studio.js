@@ -1235,6 +1235,7 @@ function bind() {
 }
 
 async function start() {
+  const modelModule = import("./model.js").catch(error => ({ error }));
   catalog = await api("/api/bootstrap");
   plotEditor = new PlotEditor({
     state, catalog, api, busy, announce, markDraft, open: setEditor,
@@ -1270,7 +1271,8 @@ async function start() {
   if (entry === "projects") savedProjects($("projects-open"));
   $("provider-label").textContent = "Plot configuration runs locally.";
   try {
-    const { BuildingView } = await import("./model.js");
+    const { BuildingView, error } = await modelModule;
+    if (error) throw error;
     view = new BuildingView($("viewport"), level => {
       $("walk-level").textContent = state.plan.floors[level]?.name || "Rooftop";
       setFloor(level, false);
