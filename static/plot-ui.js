@@ -1,3 +1,4 @@
+import { themeColors } from "./theme.js";
 import { drawPlan } from "./plan.js";
 
 const el = id => document.getElementById(id);
@@ -345,20 +346,21 @@ export class PlotEditor {
   }
 
   diagram(width, length, orientation) {
+    const color = themeColors();
     const ctx = el("plot-preview").getContext("2d");
     ctx.clearRect(0, 0, 460, 250);
-    ctx.fillStyle = "#f2eee6";
+    ctx.fillStyle = color("text");
     ctx.font = "14px system-ui";
     ctx.textAlign = "center";
     if (width <= 0 || length <= 0) return ctx.fillText("Set the plot dimensions to see the outline.", 230, 125);
     const scale = Math.min(232 / width, 153 / length);
     const w = width * scale, h = length * scale, x = 222 - w / 2, y = 117 - h / 2;
-    ctx.fillStyle = "#33271c";
+    ctx.fillStyle = color("accent-soft");
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "#d6a877";
+    ctx.strokeStyle = color("accent-ink");
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, h);
-    ctx.strokeStyle = "#f5c682";
+    ctx.strokeStyle = color("drawing-road");
     ctx.lineWidth = 5;
     const sides = { North: [x, y, x + w, y], East: [x + w, y, x + w, y + h], South: [x, y + h, x + w, y + h], West: [x, y, x, y + h] };
     for (const side of this.state.project.roads) {
@@ -368,14 +370,14 @@ export class PlotEditor {
       ctx.lineTo(c, d);
       ctx.stroke();
     }
-    ctx.fillStyle = "#f2eee6";
+    ctx.fillStyle = color("text");
     const unit = this.lengthUnit, ratio = lengths[unit];
     ctx.fillText(format(width / ratio) + " " + unit, 222, y + h + 23);
     ctx.fillText(format(length / ratio) + " " + unit, x - 44, 122);
     ctx.save();
     ctx.translate(401, 77);
     ctx.rotate(orientation * Math.PI / 180);
-    ctx.fillStyle = "#d6a877";
+    ctx.fillStyle = color("accent-ink");
     ctx.beginPath();
     ctx.moveTo(0, -27);
     ctx.lineTo(7, 12);

@@ -28,6 +28,39 @@ def watch(page):
     return errors
 
 
+def computed(locator, property):
+    return locator.evaluate("(element, property) => getComputedStyle(element)[property]", property)
+
+
+def light_studio(page):
+    assert computed(page.locator("html"), "backgroundColor") == "rgb(238, 242, 247)"
+    assert computed(page.locator(".topbar"), "backgroundColor") == "rgb(21, 33, 44)"
+    assert computed(page.locator(".workflow-rail"), "backgroundColor") == "rgb(21, 33, 44)"
+    assert computed(page.locator(".editor"), "backgroundColor") == "rgb(255, 255, 255)"
+    assert computed(page.locator("#plan-frame"), "backgroundColor") == "rgb(255, 255, 255)"
+    assert computed(page.locator("#viewport"), "backgroundColor") == "rgb(202, 211, 222)"
+    for tab in page.locator("[data-editor]").all():
+        tab.click()
+        panel = page.locator("#" + tab.get_attribute("aria-controls"))
+        expect(panel).to_be_visible()
+        expect(tab).to_have_css("background-color", "rgb(219, 234, 254)")
+        expect(tab).to_have_css("color", "rgb(29, 78, 216)")
+        assert computed(panel, "color") == "rgb(24, 36, 48)"
+    for trigger, dialog, close in [
+        ("#settings-open", "#settings-dialog", "Close settings"),
+        ("#projects-open", "#projects-dialog", "Close saved projects"),
+        ("#new-open", "#new-dialog", "Close new project"),
+        ("#export-open", "#export-dialog", "Close export options"),
+    ]:
+        page.locator(trigger).click()
+        panel = page.locator(dialog)
+        expect(panel).to_be_visible()
+        assert computed(panel, "backgroundColor") == "rgb(255, 255, 255)"
+        assert computed(panel, "color") == "rgb(24, 36, 48)"
+        panel.get_by_role("button", name=close).click()
+    page.locator("[data-editor=plot]").click()
+
+
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Horizontal overflow"
     assert page.locator(".header-action").bounding_box()["width"] > 70
@@ -39,6 +72,11 @@ def showcase(browser, base):
     page.goto(base)
     expect(page.get_by_role("heading", name=HERO)).to_be_visible()
     expect(page.locator("figcaption")).to_contain_text("Courtyard House")
+    assert computed(page.locator("html"), "backgroundColor") == "rgb(238, 242, 247)"
+    assert computed(page.locator(".site-header"), "backgroundColor") == "rgb(21, 33, 44)"
+    assert computed(page.locator(".hero .action"), "backgroundColor") == "rgb(37, 99, 235)"
+    assert computed(page.locator("#hero-stage"), "backgroundColor") == "rgb(202, 211, 222)"
+    assert computed(page.locator(".process li").first, "backgroundColor") == "rgb(255, 255, 255)"
     expect(page.locator("#explore, #perspectives, a[href='#explore'], a[href='#perspectives']")).to_have_count(0)
     hero = ready(page, "#hero-stage")
     layout(page)
@@ -164,14 +202,13 @@ def studio_workflow(browser, base):
     expect(page).to_have_url(re.compile("/studio$"))
     expect(page.locator("#name")).to_have_value("Courtyard House", timeout=25000)
     expect(page.locator("[data-editor=plot]")).to_have_attribute("aria-pressed", "true")
-    assert page.locator("[data-editor=plot]").evaluate("(el) => getComputedStyle(el).color") == "rgb(214, 168, 119)"
+    light_studio(page)
     expect(page.locator("#viewport canvas")).to_be_visible(timeout=25000)
     expect(page.locator("#viewport-message")).to_be_hidden()
-    assert page.locator(".topbar").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(25, 24, 21)"
-    assert page.locator("#plot-preset").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(23, 22, 20)"
+    assert page.locator("#plot-preset").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(248, 250, 252)"
     page.screenshot(path=RESULTS / "themed-plot.png")
     page.locator("#settings-open").click()
-    assert page.locator("#settings-dialog").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(29, 28, 25)"
+    assert page.locator("#settings-dialog").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     page.get_by_role("button", name="Close settings").click()
     page.locator("#plot-preset").select_option("3 marla")
     page.locator("#plot-options button").filter(has_text="Square").click()
@@ -179,7 +216,7 @@ def studio_workflow(browser, base):
     page.locator("#confirm-dimensions").click()
     card = page.locator(".recommend-card").first
     expect(card).to_be_visible(timeout=85000)
-    assert card.evaluate("(el) => getComputedStyle(el).color") == "rgb(242, 238, 230)"
+    assert card.evaluate("(el) => getComputedStyle(el).color") == "rgb(24, 36, 48)"
     card.get_by_text("View Details", exact=True).click()
     expect(card.locator(".recommend-row").first).to_be_visible()
     card.get_by_role("button", name="Select Model").click()
@@ -187,6 +224,7 @@ def studio_workflow(browser, base):
     expect(page.locator("[data-editor=studio]")).to_have_attribute("aria-pressed", "true")
     page.locator("#model-details > summary").click()
     expect(page.locator("#component-selection")).to_be_visible()
+    assert computed(page.locator("#model-details"), "backgroundColor") == "rgb(238, 242, 247)"
     expect(page.locator("#view-floor option")).to_have_count(3)
     page.locator("[data-view=floor]").click()
     page.locator("#view-floor").select_option("1")
@@ -196,7 +234,7 @@ def studio_workflow(browser, base):
     page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
     before = page.locator("#viewport canvas").screenshot()
     page.locator("[data-editor=chat]").click()
-    assert page.locator("#chat-input").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(23, 22, 20)"
+    assert page.locator("#chat-input").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(248, 250, 252)"
     page.locator("#chat-input").fill("Change the exterior walls to navy blue")
     with page.expect_response(lambda res: res.url.endswith("/api/chat"), timeout=40000) as sent:
         page.locator("#send-chat").click()
@@ -252,6 +290,7 @@ def responsive(browser, p, base):
         page.screenshot(path=RESULTS / (device.replace(" ", "-") + "-courtyard-home.png"))
         page.locator(".hero a").filter(has_text="Start Building").click()
         expect(page.locator("#name")).to_have_value("Courtyard House", timeout=25000)
+        light_studio(page)
         page.get_by_role("button", name="Explore Rooms", exact=True).click()
         ready(page, "#inspection-stage")
         page.locator("#inspection-room").select_option(label="Bedroom 2")

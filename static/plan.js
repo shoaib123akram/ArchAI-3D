@@ -1,9 +1,7 @@
 import { gateLines } from "./component-visuals.js";
+import { themeColors } from "./theme.js";
 
 const ns = "http://www.w3.org/2000/svg";
-const palette = { Bedroom: "#e8edf9", "Master bedroom": "#e8edf9", Kitchen: "#f7ead9",
-  Bathroom: "#dcecf3", Office: "#eae4f4", "Living room": "#deeeda", "TV lounge": "#deeeda",
-  "Dining room": "#f7ead9" };
 const metric = value => String(Number(value.toFixed(4)));
 
 
@@ -15,6 +13,11 @@ function svgNode(tag, attributes, text) {
 }
 
 export function drawPlan(plan, index, onRoom, furniture = []) {
+  const color = themeColors();
+  const food = color("drawing-food");
+  const palette = { Bedroom: "#e8edf9", "Master bedroom": "#e8edf9", Kitchen: food,
+    Bathroom: "#dcecf3", Office: "#eae4f4", "Living room": "#deeeda", "TV lounge": "#deeeda",
+    "Dining room": food };
   const floor = plan.floors[index], roof = !floor;
   const { plot } = plan;
   const fp = plan.floors[index]?.footprint || plan.roof.footprint;
@@ -41,8 +44,8 @@ export function drawPlan(plan, index, onRoom, furniture = []) {
     svg.append(svgNode("text", attributes, text));
   }
   rect({ x: -margin, z: -margin * 1.75, width: plot.width + 2 * margin,
-    length: plot.length + margin * 2.95 }, "#f5efe4");
-  const polygon = rect({ x: 0, z: 0, width: plot.width, length: plot.length }, "#eee7da", "#756c5d");
+    length: plot.length + margin * 2.95 }, color("drawing-paper"));
+  const polygon = rect({ x: 0, z: 0, width: plot.width, length: plot.length }, color("drawing-plot"), color("drawing-outline"));
   polygon.setAttribute("stroke-dasharray", ".22 .14");
   const ground = index === (plan.groundIndex ?? 0);
   if (ground && plan.gateLayout) gateLines(svg, plot, plan.gateLayout);
@@ -52,7 +55,7 @@ export function drawPlan(plan, index, onRoom, furniture = []) {
   }
   if (ground && plan.garden) rect(plan.garden, plan.components.garden.settings.color, "#667c61");
   const surface = floor?.flooring || "roof";
-  const plate = rect(fp, plan.components[surface]?.settings.color || (floor ? "#f6f1e5" : "#d0d6cb"), "#334155", .13);
+  const plate = rect(fp, plan.components[surface]?.settings.color || (floor ? color("drawing-paper") : color("viewport")), "#334155", .13);
   if (floor) plate.setAttribute("fill-opacity", ".46");
   if (floor) {
     rect(floor.corridor, "#e0e7f0");
@@ -210,7 +213,7 @@ export function drawPlan(plan, index, onRoom, furniture = []) {
   label(plot.width + .36, plot.length / 2, "E", .29);
   const legend = "Blue lines: windows and stair direction  /  Arc: hinged door";
   label(plot.width / 2, plot.length + margin * .64, legend, Math.min(.29, plot.width / 32));
-  const categories = [["Living", "#deeeda"], ["Sleep", "#e8edf9"], ["Bath", "#dcecf3"], ["Kitchen", "#f7ead9"]];
+  const categories = [["Living", "#deeeda"], ["Sleep", "#e8edf9"], ["Bath", "#dcecf3"], ["Kitchen", food]];
   const cell = Math.min(2.0, plot.width / 4);
   categories.forEach(([name, color], index) => {
     const x = plot.width / 2 + (index - 1.5) * cell, z = plot.length + margin * .96;

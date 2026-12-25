@@ -1,3 +1,5 @@
+import { themeColors } from "./theme.js";
+
 const ns = "http://www.w3.org/2000/svg";
 
 function node(tag, attrs, text) {
@@ -23,41 +25,43 @@ export function previewGatePlacement(plot, side, settings) {
 }
 
 export function gateLines(svg, plot, gate, roads = []) {
+  const color = themeColors();
   for (const [side, horizontal, line, edge] of [["North", true, 0, plot.width],
     ["South", true, plot.length, plot.width], ["West", false, 0, plot.length], ["East", false, plot.width, plot.length]]) {
     function segment(start, end, props) {
       svg.append(node("line", { x1: horizontal ? start : line, y1: horizontal ? line : start,
         x2: horizontal ? end : line, y2: horizontal ? line : end, ...props }));
     }
-    if (roads.includes(side)) segment(0, edge, { stroke: "#cfb37b", "stroke-width": .48 });
+    if (roads.includes(side)) segment(0, edge, { stroke: color("drawing-road"), "stroke-width": .48 });
     if (side === gate.side) {
-      segment(0, gate.start, { stroke: "#687e6f", "stroke-width": .10 });
-      segment(gate.end, edge, { stroke: "#687e6f", "stroke-width": .10 });
-      segment(gate.start, gate.end, { stroke: "#9d4a29", "stroke-width": .24, "stroke-dasharray": ".35 .12" });
-    } else segment(0, edge, { stroke: "#687e6f", "stroke-width": .10 });
+      segment(0, gate.start, { stroke: color("drawing-outline"), "stroke-width": .10 });
+      segment(gate.end, edge, { stroke: color("drawing-outline"), "stroke-width": .10 });
+      segment(gate.start, gate.end, { stroke: color("accent-ink"), "stroke-width": .24, "stroke-dasharray": ".35 .12" });
+    } else segment(0, edge, { stroke: color("drawing-outline"), "stroke-width": .10 });
   }
 }
 
 export function gatePlotPreview(plan, settings, side, roads, onPosition) {
+  const color = themeColors();
   const { plot, footprint, garage, entrance } = plan;
   const pad = Math.max(1.5, Math.min(plot.width, plot.length) * .105);
   const svg = node("svg", { viewBox: [-pad, -pad, plot.width + 2 * pad, plot.length + 2 * pad].join(" "),
     role: "img", "aria-label": side + " gate plot preview. Click the selected boundary to reposition the gate." });
   const rect = (r, fill) => svg.append(node("rect", { x: r.x, y: r.z, width: r.width, height: r.length, fill }));
-  rect({ x: 0, z: 0, width: plot.width, length: plot.length }, "#eeeee2");
-  rect(footprint, "#c9d6cb");
-  garage.forEach(bay => rect(bay, "#bac1b8"));
+  rect({ x: 0, z: 0, width: plot.width, length: plot.length }, color("drawing-plot"));
+  rect(footprint, color("accent-soft"));
+  garage.forEach(bay => rect(bay, color("viewport")));
   if (plan.garden) rect(plan.garden, "#a7b797");
   const gate = previewGatePlacement(plot, side, settings);
   gateLines(svg, plot, gate, roads);
   const [x, z] = entrance;
   svg.append(node("circle", { cx: x, cy: z, r: pad * .2, fill: "#2e674f" }));
-  const marker = node("circle", { cx: gate.x, cy: gate.z, r: pad * .37, fill: "#9d4a29" });
+  const marker = node("circle", { cx: gate.x, cy: gate.z, r: pad * .37, fill: color("accent-ink") });
   svg.append(marker);
   const font = pad * .48;
   for (const [label, x, y] of [["↑ N", plot.width / 2, -.4 * pad], ["S", plot.width / 2, plot.length + .68 * pad],
     ["W", -.57 * pad, plot.length / 2], ["E", plot.width + .58 * pad, plot.length / 2]]) {
-    svg.append(node("text", { x, y, "font-size": font, "text-anchor": "middle", fill: "#314b3c" }, label));
+    svg.append(node("text", { x, y, "font-size": font, "text-anchor": "middle", fill: color("text") }, label));
   }
   function currentPosition(event, projectToEdge = false) {
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());

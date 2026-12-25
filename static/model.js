@@ -7,11 +7,14 @@ import { buildGuidedRoute, stairPoints } from "./guided-route.js";
 import { GuidedPlayer } from "./guided-player.js";
 import { makeGate } from "./gate.js";
 import { surfaceChannels } from "./architectural-surface.js";
+import { themeColors } from "./theme.js";
+
+const theme = themeColors();
 
 const studioLighting = {
-  day: ["#48443d", 2.18, 1.68, .44, 0, "#fff3e4"],
-  evening: ["#514137", 1.30, 1.19, .26, .32, "#ffd8b3"],
-  night: ["#222b40", .38, .80, .12, .65, "#d6e2ff"],
+  day: [theme("viewport"), 2.18, 1.68, .44, 0, "#fff3e4"],
+  evening: [theme("viewport-evening"), 1.30, 1.19, .26, .32, "#ffd8b3"],
+  night: [theme("viewport-night"), .38, .80, .12, .65, "#d6e2ff"],
 };
 const slab = .18;
 const radius = .21;
@@ -93,9 +96,10 @@ function studioGroundTexture() {
   canvas.width = canvas.height = 128;
   const context = canvas.getContext("2d");
   const pixels = context.createImageData(canvas.width, canvas.height);
+  const { r, g, b } = new T.Color(theme("viewport-ground")).getRGB({}, T.SRGBColorSpace);
   for (let index = 0; index < pixels.data.length; index += 4) {
     const variation = ((index * 1103515245 >>> 16) % 13) - 6;
-    pixels.data.set([66 + variation, 61 + variation, 54 + variation, 255], index);
+    pixels.data.set([r * 255 + variation, g * 255 + variation, b * 255 + variation, 255], index);
   }
   context.putImageData(pixels, 0, 0);
   const texture = new T.CanvasTexture(canvas);

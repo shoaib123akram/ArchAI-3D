@@ -503,10 +503,8 @@ function renderPlan() {
     }
     for (const selected of svg.querySelectorAll(".room-shape[aria-pressed='true']")) {
       selected.removeAttribute("aria-pressed");
-      selected.setAttribute("stroke", "none");
     }
     shape.setAttribute("aria-pressed", "true");
-    shape.setAttribute("stroke", "#815023");
     $("room-info").textContent = room.name + " · " + room.width + " × " + room.length + " × " + room.height +
       " m (width × length × clear height) · " + (room.window ? "Window" : "No window");
     $("room-info").append(" ", button("Edit room", "chip", () => {
@@ -525,7 +523,6 @@ function renderPlan() {
     const room = exploration.room;
     const selected = [...svg.querySelectorAll("[data-room-id]")].find(shape => shape.dataset.roomId === room.id);
     selected?.setAttribute("aria-pressed", "true");
-    selected?.setAttribute("stroke", "#815023");
     $("room-info").textContent = room.name;
   }
   $("plan-frame").replaceChildren(svg);
