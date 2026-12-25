@@ -347,15 +347,15 @@ export class PlotEditor {
   diagram(width, length, orientation) {
     const ctx = el("plot-preview").getContext("2d");
     ctx.clearRect(0, 0, 460, 250);
-    ctx.fillStyle = "#edf3fc";
+    ctx.fillStyle = "#f2eee6";
     ctx.font = "14px system-ui";
     ctx.textAlign = "center";
     if (width <= 0 || length <= 0) return ctx.fillText("Set the plot dimensions to see the outline.", 230, 125);
     const scale = Math.min(232 / width, 153 / length);
     const w = width * scale, h = length * scale, x = 222 - w / 2, y = 117 - h / 2;
-    ctx.fillStyle = "#263749";
+    ctx.fillStyle = "#33271c";
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "#93b9ee";
+    ctx.strokeStyle = "#d6a877";
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, h);
     ctx.strokeStyle = "#f5c682";
@@ -368,14 +368,14 @@ export class PlotEditor {
       ctx.lineTo(c, d);
       ctx.stroke();
     }
-    ctx.fillStyle = "#edf3fc";
+    ctx.fillStyle = "#f2eee6";
     const unit = this.lengthUnit, ratio = lengths[unit];
     ctx.fillText(format(width / ratio) + " " + unit, 222, y + h + 23);
     ctx.fillText(format(length / ratio) + " " + unit, x - 44, 122);
     ctx.save();
     ctx.translate(401, 77);
     ctx.rotate(orientation * Math.PI / 180);
-    ctx.fillStyle = "#9dc0ff";
+    ctx.fillStyle = "#d6a877";
     ctx.beginPath();
     ctx.moveTo(0, -27);
     ctx.lineTo(7, 12);

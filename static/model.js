@@ -9,8 +9,8 @@ import { makeGate } from "./gate.js";
 import { surfaceChannels } from "./architectural-surface.js";
 
 const studioLighting = {
-  day: ["#cbd5e1", 2.18, 1.68, .44, 0, "#fff3e4"],
-  evening: ["#8291a8", 1.30, 1.19, .26, .32, "#ffd8b3"],
+  day: ["#48443d", 2.18, 1.68, .44, 0, "#fff3e4"],
+  evening: ["#514137", 1.30, 1.19, .26, .32, "#ffd8b3"],
   night: ["#222b40", .38, .80, .12, .65, "#d6e2ff"],
 };
 const slab = .18;
@@ -95,7 +95,7 @@ function studioGroundTexture() {
   const pixels = context.createImageData(canvas.width, canvas.height);
   for (let index = 0; index < pixels.data.length; index += 4) {
     const variation = ((index * 1103515245 >>> 16) % 13) - 6;
-    pixels.data.set([166 + variation, 180 + variation, 199 + variation, 255], index);
+    pixels.data.set([66 + variation, 61 + variation, 54 + variation, 255], index);
   }
   context.putImageData(pixels, 0, 0);
   const texture = new T.CanvasTexture(canvas);

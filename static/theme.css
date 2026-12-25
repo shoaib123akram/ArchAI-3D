@@ -1,0 +1,28 @@
+/* Shared interface palette. Building finishes and drawing annotations use their own materials. */
+:root {
+  color-scheme: dark;
+  --base: #151513;
+  --header: #191815;
+  --panel: #1d1c19;
+  --panel-raised: #25231f;
+  --field: #171614;
+  --text: #f2eee6;
+  --muted: #bdb5a8;
+  --line: #423b33;
+  --accent: #d6a877;
+  --accent-hover: #edc498;
+  --accent-soft: #33271c;
+  --accent-border: #84664a;
+  --on-accent: #21170f;
+  --viewport: #37332d;
+  --drawing-paper: #f5efe4;
+  --overlay: #211e19f2;
+  --scrim: #110e0cb8;
+  --shadow: #08070565;
+  --success: #30291d;
+  --success-text: #edcc8e;
+  --warning: #352718;
+  --warning-text: #f5c18a;
+  --danger: #3b2220;
+  --danger-text: #ffb3a0;
+}

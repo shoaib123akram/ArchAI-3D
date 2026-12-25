@@ -456,6 +456,26 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/").status_code, 200)
         self.assertEqual(self.client.get("/home").status_code, 200)
 
+    def test_showcase_is_reproducible_in_the_studio(self):
+        from showcase import build_showcase
+
+        with self.client.get("/static/showcase/house.json") as response:
+            self.assertEqual(response.status_code, 200)
+            published = response.get_json()
+        self.assertEqual(published, build_showcase())
+        regenerated = self.client.post("/api/generate", json={"project": published["project"]})
+        self.assertEqual(regenerated.status_code, 200)
+        self.assertEqual(regenerated.get_json(), published)
+        plan = published["plan"]
+        self.assertEqual([floor["name"] for floor in plan["floors"]],
+                         ["Basement", "Ground floor", "First floor", "Second floor"])
+        self.assertTrue(plan["garage"] and plan["ramp"] and plan["roof"]["open"])
+        self.assertTrue(published["project"]["parkingCover"])
+        for floor in plan["floors"]:
+            for room in floor["rooms"]:
+                if room["kind"] == "Bedroom":
+                    self.assertFalse(room["furniture"])
+
     def test_basement_ramp_component_and_history(self):
         from design import new_floor
         project = sample()

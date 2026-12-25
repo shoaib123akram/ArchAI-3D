@@ -28,7 +28,7 @@ export async function previewImage(spec, plan) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.13;
   const scene = new T.Scene();
-  scene.background = new T.Color("#cbd5e1");
+  scene.background = new T.Color("#48443d");
   scene.add(new T.HemisphereLight("#f4f9ff", "#a19683", 2.1));
   const sun = new T.DirectionalLight("#ffecd4", 2.45);
   sun.position.set(-20, 30, 28);

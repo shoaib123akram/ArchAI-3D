@@ -41,8 +41,8 @@ export function drawPlan(plan, index, onRoom, furniture = []) {
     svg.append(svgNode("text", attributes, text));
   }
   rect({ x: -margin, z: -margin * 1.75, width: plot.width + 2 * margin,
-    length: plot.length + margin * 2.95 }, "#fff");
-  const polygon = rect({ x: 0, z: 0, width: plot.width, length: plot.length }, "#f5f7fa", "#64748b");
+    length: plot.length + margin * 2.95 }, "#f5efe4");
+  const polygon = rect({ x: 0, z: 0, width: plot.width, length: plot.length }, "#eee7da", "#756c5d");
   polygon.setAttribute("stroke-dasharray", ".22 .14");
   const ground = index === (plan.groundIndex ?? 0);
   if (ground && plan.gateLayout) gateLines(svg, plot, plan.gateLayout);

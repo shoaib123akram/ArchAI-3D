@@ -113,8 +113,10 @@ const swatch = { type: "color" };
 function status() {
   $("generate").textContent = state.draftDirty ? "Generate Design" : "Regenerate Design";
   const plot = state.project.plot;
-  $("project-meta").textContent = state.project.kind + " · " + state.project.floors.length + " storey" +
-    (state.project.floors.length === 1 ? "" : "s") + " · " +
+  const storeys = state.project.floors.filter(floor => !floor.belowGrade).length;
+  const basement = storeys < state.project.floors.length ? " + basement" : "";
+  $("project-meta").textContent = state.project.kind + " · " + storeys + " storey" +
+    (storeys === 1 ? "" : "s") + basement + " · " +
     (plot.width && plot.length ? (plot.width * plot.length).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " m² plot" :
       "Plot measurements needed") +
     (state.draftDirty ? " · Generate to update previews" : state.unsaved ? " · Unsaved" : state.id ? " · Saved locally" : "");
@@ -483,7 +485,7 @@ function renderPlan() {
       selected.setAttribute("stroke", "none");
     }
     shape.setAttribute("aria-pressed", "true");
-    shape.setAttribute("stroke", "#16634b");
+    shape.setAttribute("stroke", "#815023");
     $("room-info").textContent = room.name + " · " + room.width + " × " + room.length + " × " + room.height +
       " m (width × length × clear height) · " + (room.window ? "Window" : "No window");
     $("room-info").append(" ", button("Edit room", "chip", () => {
@@ -1235,6 +1237,9 @@ function bind() {
 }
 
 async function start() {
+  const entry = new URLSearchParams(location.search);
+  const openExample = entry.get("example") === "courtyard";
+  const example = openExample ? api("/static/showcase/house.json").catch(() => null) : null;
   const modelModule = import("./model.js").catch(error => ({ error }));
   catalog = await api("/api/bootstrap");
   plotEditor = new PlotEditor({
@@ -1263,12 +1268,13 @@ async function start() {
     details.scrollIntoView({ block: "nearest" });
   }, catalog.localVisionConfigured, id => view?.selectComponent(id),
   (id, color) => view?.previewColor(id, color));
-  accept(catalog, true);
-  restoreHomeDraft();
+  const exampleDesign = await example;
+  accept(exampleDesign || catalog, true);
+  if (!exampleDesign) restoreHomeDraft();
   bind();
-  const entry = new URLSearchParams(location.search).get("open");
-  if (entry === "new") $("new-dialog").showModal();
-  if (entry === "projects") savedProjects($("projects-open"));
+  if (openExample && !exampleDesign) announce("The example could not be loaded. The studio is available with its standard project.", true);
+  if (entry.get("open") === "new") $("new-dialog").showModal();
+  if (entry.get("open") === "projects") savedProjects($("projects-open"));
   $("provider-label").textContent = "Plot configuration runs locally.";
   try {
     const { BuildingView, error } = await modelModule;

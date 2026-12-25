@@ -1,33 +1,71 @@
-"""Measured showcase examples for the public product homepage."""
+"""One public architectural example made with the same solver as Design Studio."""
+
+import json
+from pathlib import Path
+
+from design import make_plan, new_floor, new_room, sample
 
 SPACES = [
-    ("residence", "Complete House", "A modern three-storey home with covered parking, layered balconies and a planted terrace.", 12.4, 11.8, 9.8),
-    ("bedroom", "Bedroom", "An unfurnished bedroom with a wide window, oak flooring and a clear circulation zone.", 4.2, 4.5, 2.8),
-    ("kitchen", "Kitchen", "Stone worktops and timber cabinetry surround a central preparation island.", 4.8, 4.2, 2.9),
-    ("bathroom", "Bathroom", "A tiled wet area, glass shower screen and floating vanity.", 3.3, 3.6, 2.7),
-    ("lounge", "TV Lounge", "A low sofa and timber media wall anchor an open family room.", 5.4, 4.8, 2.9),
-    ("dining", "Dining Area", "A solid oak table and pendant lighting define a six-seat dining area.", 4.6, 4.5, 2.9),
-    ("drawing", "Drawing Room", "A conversation area with balanced seating, stone accents and deep glazing.", 5.4, 5.0, 3.0),
-    ("garage", "Garage", "A sheltered single-car bay with a clear drive-in path and a timber sectional door.", 4.3, 6.5, 3.0),
-    ("basement", "Basement Parking", "Two parking bays meet a sloped entry ramp beneath a concrete slab.", 8.0, 8.8, 3.0),
-    ("staircase", "Staircase", "A straight timber stair with open steel railings and a landing.", 3.6, 6.3, 3.0),
-    ("balcony", "Balcony", "A planted terrace with a glazed guardrail and a timber privacy screen.", 5.6, 2.7, 1.1),
-    ("rooftop", "Rooftop", "A pergola, raised planters and low parapets shape an outdoor terrace.", 8.2, 7.1, 3.0),
-    ("office", "Office Space", "Two workstations are arranged around a clear aisle with daylight from the rear glazing.", 6.2, 5.2, 3.0),
-    ("gate", "Main Gate", "A slatted timber-and-steel gate framed by warm stone boundary piers.", 5.1, None, 1.8),
-]
-SPACES = [
-    dict(key=key, name=name, description=description, width=width, length=length, height=height)
-    for key, name, description, width, length, height in SPACES
+    dict(key=key, name=name, description=description, kind=kind)
+    for key, name, description, kind in [
+        ("residence", "Complete House", "The three above-ground storeys, roof terrace and site of Courtyard Residence.", None),
+        ("bedroom", "Bedroom", "An unfurnished bedroom with clear floor space and a measured window opening.", "Bedroom"),
+        ("kitchen", "Kitchen", "The fitted kitchen from the ground-floor layout.", "Kitchen"),
+        ("bathroom", "Bathroom", "The ground-floor bathroom with its generated fixtures.", "Bathroom"),
+        ("lounge", "TV Lounge", "The ground-floor family room with seating and a media wall.", "TV lounge"),
+        ("drawing", "Drawing Room", "The front reception room in the house plan.", "Drawing room"),
+        ("dining", "Dining Area", "The dedicated dining room from the ground-floor brief.", "Dining room"),
+        ("garage", "Garage", "The open-sided covered parking bay beside the house.", None),
+        ("basement", "Basement Parking", "The separate vehicle ramp and below-grade parking bay.", None),
+        ("staircase", "Staircase", "The actual stair flight from the ground floor to the first floor.", None),
+        ("balcony", "Balcony", "The generated first-floor deck and glazed railing.", None),
+        ("entrance", "Main Entrance", "The main door and the route from the site gate.", None),
+        ("rooftop", "Rooftop", "The roof terrace above the second floor, reached by the house staircase.", None),
+    ]
 ]
 
 STEPS = [
-    dict(name="Configure Your Plot", image="step-plot", alt="Plot dimensions and boundary diagram",
-         description="Select a plot size, dimensions, building type and number of storeys."),
-    dict(name="Explore Suggested Models", image="step-models", alt="Suggested house models and measured floor plans",
-         description="Review automatically suggested layouts and room dimensions."),
-    dict(name="Customize Your Design", image="step-customize", alt="Interactive gate and placement controls",
-         description="Set room placement, entrances, gates, parking, stairs and materials."),
-    dict(name="Experience Your Building", image="step-experience", alt="Three-dimensional cutaway revealing rooms and terraces",
-         description="Explore the complete model, individual floors and measured plans."),
+    dict(name="Configure Your Plot", image="step-plot", alt="The plot boundary and ground-floor plan of Courtyard Residence",
+         description="Set the plot dimensions and choose the building type, number of storeys, and basement."),
+    dict(name="Explore Suggested Models", image="step-models", alt="Courtyard Residence and its measured plan",
+         description="Compare architectural layouts and room dimensions for your plot."),
+    dict(name="Customize Your Design", image="step-customize", alt="The main entrance and materials of the example house",
+         description="Adjust room sizes, gate, stairs and materials in Design Studio or make validated changes with the AI Assistant."),
+    dict(name="Experience Your Building", image="step-experience", alt="Cutaway of Courtyard Residence showing its interior floors",
+         description="Orbit the exterior or inspect individual storeys, interiors and plans."),
 ]
+
+def build_showcase():
+    project = sample()
+    project.update(name="Courtyard Residence", exteriorStyle="Modern", interiorStyle="Contemporary",
+                   exterior="#c4bfaf", exteriorMaterial="Stone", parkingCover=True, showCars=True,
+                   rooftop="Terrace", front="South", roads=["South"], corridor=1.9,
+                   basementAccess=dict(enabled=True, side="South", width=3.35, gradient=18, capacity=1))
+    project["plot"].update(width=29, length=32)
+    ground, first, second = project["floors"]
+    ground.update(footprintWidth=17.2, footprintLength=19.4, height=3.35,
+                  rooms=[new_room(kind) for kind in ("TV lounge", "Kitchen", "Dining room", "Drawing room", "Bathroom")])
+    first.update(footprintWidth=16.1, footprintLength=18.1, balcony=True)
+    second.update(footprintWidth=14.3, footprintLength=16.5, balcony=True)
+    project["floors"].insert(0, new_floor(-1, "Residential"))
+    customizations = {
+        "facade": dict(material="Stone", color="#d6d2c8", style="Coursed"),
+        "boundary": dict(color="#b8b3a5", style="Coursed", height=1.05),
+        "gate": dict(style="Modern horizontal", color="#394840", width=3.5),
+        "parking": dict(offset=19, height=2.7),
+        "roof": dict(style="Tiles", seating="Bench"),
+    }
+    project["customizations"] = customizations
+    for level, floor in enumerate(project["floors"], 1):
+        floor["uid"] = f"{level:04x}00000000"
+        for index, room in enumerate(floor["rooms"], 1):
+            room["uid"] = f"{level:04x}{index:08x}"
+        if floor["balcony"]:
+            customizations[floor["uid"] + ":balcony"] = dict(width=5.2, length=1.65)
+            customizations[floor["uid"] + ":railing"] = dict(style="Glass infill")
+    spec, plan = make_plan(project)
+    return dict(project=spec, plan=plan)
+
+if __name__ == "__main__":
+    target = Path(__file__).parent / "static" / "showcase" / "house.json"
+    target.write_text(json.dumps(build_showcase(), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

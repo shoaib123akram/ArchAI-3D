@@ -152,7 +152,7 @@ export function gateDirection(settings, inferred = "Inward") {
 export class GatePreview {
   constructor(host) {
     this.scene = new T.Scene();
-    this.scene.background = new T.Color("#cbd5e1");
+    this.scene.background = new T.Color("#48443d");
     this.renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4));
     host.append(this.renderer.domElement);
