@@ -9,7 +9,7 @@ from pathlib import Path
 import sqlite3
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from assistant_nlp import HELP, interpret, roman_urdu, with_context
@@ -19,6 +19,7 @@ from plot_config import PRESETS, PlotError, area_m2, quantity, suggestions
 from recommendations import recommend
 from design_edits import alternative, changes as edit_changes, describe_project, rooms as indexed_rooms
 from local_vision import local_model_suggestions, model_name, translate_requirements
+from showcase import SPACES, STEPS
 
 ROOT = Path(__file__).resolve().parent
 if os.getenv("ARCHAI_PUBLIC_DEMO") != "1":
@@ -87,7 +88,7 @@ def database_error(error):
     app.logger.error("SQLite operation failed: %s", error)
     return jsonify(error="The project database is unavailable. Check write access and try again."), 503
 
-@app.get("/")
+@app.get("/studio")
 def index():
     return render_template("index.html")
 
@@ -98,8 +99,12 @@ def browser_storage_routes():
         return jsonify(error="The hosted studio stores projects and references in your browser."), 409
 
 @app.get("/home")
+@app.get("/")
 def home():
-    return render_template("home.html")
+    entry = request.args.get("open")
+    if entry in ("new", "projects"):
+        return redirect(url_for("index", open=entry))
+    return render_template("home.html", spaces=SPACES, steps=STEPS)
 
 @app.get("/api/bootstrap")
 def bootstrap():

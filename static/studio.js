@@ -8,6 +8,7 @@ import { browserStorage, projectLibrary, projectReferenceAnalyses } from "./brow
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const initialMessage = "Tell me what you’d like to build in English or Roman Urdu. Try “Add a bedroom to the second floor” or “Main gate janub mein rakho”.";
+const homeDraftKey = "archai-home-draft-v1";
 const state = { mode: "exterior", floor: 0, editorFloor: 0, id: null, messages: [], pending: "",
   revision: 0, draftDirty: false, unsaved: false, requests: new Set(),
   camera: { exterior: "perspective", floor: "perspective" }, rotating: false };
@@ -764,6 +765,45 @@ function confirmDiscard() {
   return !state.unsaved || confirm("Leave this project and discard its unsaved changes?");
 }
 
+function leaveForHome(event) {
+  try {
+    sessionStorage.setItem(homeDraftKey, JSON.stringify({
+      project: state.project, accepted: state.valid, plan: state.plan, messages: state.messages,
+      id: state.id, floor: state.floor, editorFloor: state.editorFloor, pending: state.pending,
+      dirty: state.draftDirty, unsaved: state.unsaved, confirmed: plotEditor.confirmed,
+      plot: plotEditor.spec(), unit: $("plot-unit").value, solve: $("plot-solve").value,
+      preset: $("plot-preset").value, storeys: $("recommend-floors").value,
+    }));
+  } catch {
+    if ((state.unsaved || !plotEditor.confirmed) &&
+        !confirm("This browser could not retain the current draft. Leave the studio anyway?")) event.preventDefault();
+  }
+}
+
+function restoreHomeDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(homeDraftKey));
+    if (!draft?.project || !draft.accepted || !draft.plan?.floors || !draft.plot) return;
+    accept({ project: draft.accepted, plan: draft.plan, messages: draft.messages, id: draft.id }, true);
+    Object.assign(state, {
+      project: draft.project, pending: draft.pending, draftDirty: draft.dirty, unsaved: draft.unsaved,
+      editorFloor: Math.min(draft.editorFloor, draft.project.floors.length - 1),
+    });
+    renderEditor();
+    componentEditor.synchronize(state.project, true);
+    $("plot-unit").value = draft.unit;
+    plotEditor.stage(draft.plot, draft.confirmed);
+    $("plot-preset").value = draft.preset;
+    $("plot-solve").value = draft.solve;
+    $("recommend-floors").value = draft.storeys;
+    plotEditor.calculate();
+    setFloor(draft.floor);
+    sessionStorage.removeItem(homeDraftKey);
+  } catch {
+    accept(catalog, true);
+  }
+}
+
 function download(blob, suffix) {
   const name = state.valid.name.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-|-$/g, "") || "archai";
   const anchor = document.createElement("a");
@@ -936,7 +976,7 @@ function bind() {
     else { view?.previewColor(); view?.selectComponent(null); }
   });
   for (const tab of all("[data-view]")) tab.onclick = () => setMode(tab.dataset.view);
-  $("home-open").onclick = event => { if (!confirmDiscard()) event.preventDefault(); };
+  $("home-open").onclick = leaveForHome;
   $("new-open").onclick = () => $("new-dialog").showModal();
   $("projects-open").onclick = () => savedProjects($("projects-open"));
   $("settings-open").onclick = () => $("settings-dialog").showModal();
@@ -1223,6 +1263,7 @@ async function start() {
   }, catalog.localVisionConfigured, id => view?.selectComponent(id),
   (id, color) => view?.previewColor(id, color));
   accept(catalog, true);
+  restoreHomeDraft();
   bind();
   const entry = new URLSearchParams(location.search).get("open");
   if (entry === "new") $("new-dialog").showModal();

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>ArchAI 3D · Design Studio</title>
+  <link rel="icon" href="{{ url_for('static', filename='showcase/favicon.png') }}">
   <link rel="stylesheet" href="/static/studio.css">
   <script type="importmap">
     {"imports":{"three":"/static/vendor/three/build/three.module.js","three/addons/":"/static/vendor/three/examples/jsm/"}}
@@ -15,7 +16,7 @@
 <body class="studio-shell{% if config.PUBLIC_DEMO %} public-demo{% endif %}"{% if config.BROWSER_STORAGE %} data-storage="browser"{% endif %}>
   {% if config.PUBLIC_DEMO %}<div class="public-demo-notice">Public demo · Create and export designs during this session. Saved examples are read-only.</div>{% endif %}
 <header class="topbar">
-  <a class="brand" id="home-open" href="/home" aria-label="ArchAI 3D home"><span class="brand-mark">{{ icon('cube') }}</span><span>ArchAI <b>3D</b></span></a>
+  <a class="brand" id="home-open" href="{{ url_for('home') }}" aria-label="ArchAI 3D home"><span class="brand-mark">{{ icon('cube') }}</span><span>ArchAI <b>3D</b> <small>Home</small></span></a>
   <div class="project-header">
     <input id="name" class="project-name" maxlength="80" aria-label="Project name" title="Rename current project">
     <p class="project-meta" id="project-meta">Opening studio…</p>

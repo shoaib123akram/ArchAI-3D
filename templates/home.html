@@ -3,22 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ArchAI 3D · Home</title>
-  <link rel="stylesheet" href="/static/studio.css">
+  <meta name="theme-color" content="#151513">
+  <meta name="description" content="Turn plot dimensions into measured floor plans and interactive architectural models with ArchAI 3D.">
+  <title>ArchAI 3D | Architectural Design Studio</title>
+  <link rel="icon" href="{{ url_for('static', filename='showcase/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+  <script type="importmap">
+    {"imports":{"three":"/static/vendor/three/build/three.module.js","three/addons/":"/static/vendor/three/examples/jsm/"}}
+  </script>
+  <script type="module" src="{{ url_for('static', filename='landing.js') }}"></script>
+  <script type="application/json" id="space-data">{{ spaces | tojson }}</script>
 </head>
-<body>
 {% from "icons.html" import icon %}
-<header class="topbar"><a class="brand" href="/home"><span class="brand-mark">{{ icon('cube') }}</span><span>ArchAI <b>3D</b></span></a></header>
-<main class="home">
-  <section class="panel hero">
-    <p class="eyebrow">Architectural design studio</p>
-    <h1>ArchAI 3D</h1>
-    <p class="muted">Turn a measured plot and a building brief into floor plans you can edit and a multi-storey model you can walk through.</p>
-    <div class="row wrap"><a class="action-link primary" href="/?open=new">New project</a>
-      <a class="action-link" href="/">Open example</a>
-      <a class="action-link" href="/?open=projects">Saved projects</a></div>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="site-width header-inner">
+    <a class="identity" href="#home" aria-label="ArchAI 3D home">{{ icon('cube') }}<span>ArchAI <b>3D</b></span></a>
+    <nav class="navigation" aria-label="Main navigation">
+      <a href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="#explore">Explore Designs</a><a href="#features">Features</a>
+    </nav>
+    <a class="action header-action" href="{{ url_for('index') }}">Start Building <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main id="main">
+  <section id="home" class="hero site-width" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Design Your Space.<br><em>Experience It in 3D.</em></h1>
+      <p>Transform your plot and ideas into professional architectural floor plans and interactive 3D buildings with ArchAI 3D.</p>
+      <div class="actions">
+        <a class="action" href="{{ url_for('index') }}">Start Building <span aria-hidden="true">↗</span></a>
+        <a class="action secondary" href="#explore">Explore Designs <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <figure class="hero-figure">
+      <div class="showcase-stage hero-stage" id="hero-stage">
+        <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Contemporary three-storey residence with layered terraces, tall glazing and landscaped paving" fetchpriority="high" width="1000" height="680">
+      </div>
+      <figcaption><span>Three-storey residence</span><span class="interactive-hint" hidden>Drag to orbit</span></figcaption>
+    </figure>
   </section>
-  <footer>Conceptual architectural visualizations. For construction or structural engineering, consult a qualified professional.</footer>
+
+  <section class="section story-section" id="perspectives" aria-labelledby="perspectives-title">
+    <div class="section-heading site-width">
+      <h2 id="perspectives-title">See the whole design.</h2>
+      <p>Follow the residence from its street elevation to the spaces inside.</p>
+    </div>
+    <div class="site-width story">
+      <div class="story-display">
+        <div class="showcase-stage story-stage" id="story-stage">
+          <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Three-storey residence in an exterior elevation" loading="lazy" width="1000" height="680">
+        </div>
+        <div class="story-caption"><span id="story-view">Front elevation</span><span class="interactive-hint" hidden>Drag to orbit</span></div>
+      </div>
+      <div class="story-scenes" aria-label="Architectural viewpoints">
+        <button type="button" data-scene="front" aria-pressed="true"><strong>Front elevation</strong><span>Slatted timber, warm stone and stepped balconies set the rhythm of the façade.</span></button>
+        <button type="button" data-scene="side" aria-pressed="false"><strong>Side elevation</strong><span>Deep overhangs frame the glass and give each storey its own profile.</span></button>
+        <button type="button" data-scene="rear" aria-pressed="false"><strong>Rear elevation</strong><span>See how the terrace and full-height openings connect to the garden.</span></button>
+        <button type="button" data-scene="aerial" aria-pressed="false"><strong>Aerial view</strong><span>Read the footprint, landscaped setbacks and roof terraces together.</span></button>
+        <button type="button" data-scene="entrance" aria-pressed="false"><strong>Main entrance</strong><span>Look closer at the recessed entry, driveway and boundary gate.</span></button>
+        <button type="button" data-scene="interior" aria-pressed="false"><strong>Interior space</strong><span>Step inside the ground-floor lounge and look toward the garden.</span></button>
+        <button type="button" data-scene="storey" aria-pressed="false"><strong>Individual storey</strong><span>Isolate one level to see its glazing, circulation and terrace.</span></button>
+        <button type="button" data-scene="cutaway" aria-pressed="false"><strong>Building cutaway</strong><span>Reveal the relationship between the rooms, stair and upper floors.</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="explore" class="section gallery-section site-width" aria-labelledby="explore-title">
+    <div class="section-heading"><h2 id="explore-title">Explore Architectural Spaces in 3D</h2></div>
+    <div class="gallery">
+      <div class="gallery-view">
+        <div id="gallery-stage" class="showcase-stage gallery-stage">
+          <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Complete house preview" loading="lazy" width="1000" height="680">
+        </div>
+        <div class="gallery-toolbar">
+          <div class="step-controls">
+            <button type="button" id="space-prev" aria-label="Previous space">←</button>
+            <span id="space-count">01 / {{ spaces | length }}</span>
+            <button type="button" id="space-next" aria-label="Next space">→</button>
+          </div>
+          <div class="zoom-controls" aria-label="Preview camera" hidden>
+            <button type="button" id="space-out" aria-label="Zoom out">{{ icon('zoom-out') }}</button>
+            <button type="button" id="space-in" aria-label="Zoom in">{{ icon('zoom-in') }}</button>
+            <button type="button" id="space-reset" aria-label="Reset camera">{{ icon('reset') }}</button>
+          </div>
+        </div>
+      </div>
+      <div class="gallery-info">
+        <div aria-live="polite">
+          <h3 id="space-title">Complete House</h3>
+          <p id="space-description">A modern three-storey home with covered parking, layered balconies and a planted terrace.</p>
+          <dl id="space-measures" class="measurements"></dl>
+        </div>
+        <div class="space-options" aria-label="Architectural space">
+          {% for space in spaces %}
+          <button type="button" data-space="{{ space.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ space.name }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section process-section" aria-labelledby="process-title">
+    <div class="site-width">
+      <div class="section-heading"><h2 id="process-title">How It Works</h2></div>
+      <ol class="process">
+        {% for step in steps %}
+        <li>
+          <img src="{{ url_for('static', filename='showcase/' ~ step.image ~ '.webp') }}" alt="{{ step.alt }}" loading="lazy" width="620" height="390">
+          <div><span class="step-number">0{{ loop.index }}</span><h3>{{ step.name }}</h3><p>{{ step.description }}</p></div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+  <section id="features" class="section features-section site-width" aria-labelledby="features-title">
+    <div class="section-heading"><h2 id="features-title">Tools for the entire design.</h2></div>
+    <ul class="features">
+      <li>{{ icon('plot') }}<div><h3>Custom plots</h3><p>Set plot area and dimensions in Marla, Kanal or metric units.</p></div></li>
+      <li>{{ icon('models') }}<div><h3>Suggested building models</h3><p>Compare layouts for multi-storey residential and commercial projects.</p></div></li>
+      <li>{{ icon('sliders') }}<div><h3>Measured room editing</h3><p>Adjust room sizes, positions, stairs, basement access and parking.</p></div></li>
+      <li>{{ icon('cube') }}<div><h3>Interactive 3D and 2D plans</h3><p>Orbit the building, inspect individual floors and measure the layout.</p></div></li>
+      <li>{{ icon('chat') }}<div><h3>AI Design Assistant</h3><p>Request changes in English or Roman Urdu and regenerate the design after validation.</p></div></li>
+      <li>{{ icon('save') }}<div><h3>Plan and model exports</h3><p>Keep a project and export floor plans as PNG or PDF and 3D models as GLB or glTF.</p></div></li>
+    </ul>
+  </section>
+  <section class="closing site-width">
+    <h2>Ready to design your space?</h2><a class="action" href="{{ url_for('index') }}">Start Building <span aria-hidden="true">↗</span></a>
+  </section>
 </main>
+<footer class="site-footer site-width">
+  <a class="identity" href="#home">{{ icon('cube') }}<span>ArchAI <b>3D</b></span></a>
+  <p>Conceptual architectural visualizations. Consult a qualified professional before construction.</p>
+</footer>
 </body>
 </html>

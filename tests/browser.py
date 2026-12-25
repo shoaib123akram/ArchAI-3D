@@ -39,7 +39,7 @@ def server():
 def go(page, base):
     console_errors = []
     page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
-    page.goto(base)
+    page.goto(base.rstrip("/") + "/studio")
     try:
         expect(page.locator("#name")).to_have_value("Courtyard House", timeout=15000)
     except AssertionError as error:
@@ -186,7 +186,7 @@ def desktop(browser, base):
     errors = []
     page.on("pageerror", lambda error: errors.append(error))
     page.goto(base + "/home")
-    expect(page.get_by_role("heading", name="ArchAI 3D")).to_be_visible()
+    expect(page.get_by_role("heading", name="Design Your Space. Experience It in 3D.")).to_be_visible()
     go(page, base)
     canvas = page.locator("#viewport canvas")
     before = canvas.screenshot()
@@ -1280,7 +1280,7 @@ def plot_workflow(browser, base):
     card.get_by_role("button", name="Select Model").click()
     expect(page.locator("#notice")).to_contain_text("Recommendation applied")
     studio_tool(page)
-    page.locator(".studio-settings summary").click()
+    page.locator(".studio-settings > summary").click()
     expect(page.get_by_label("Interior style", exact=True)).to_have_value("Modern")
     expect(page.get_by_label("Storey style", exact=True)).to_have_value("Project style")
     canvas = page.locator("#viewport canvas")

@@ -6,6 +6,8 @@
 
 ArchAI 3D is a browser-based design studio that turns plot dimensions and a room brief into coordinated 2D floor plans, a multi-storey 3D building, and an interactive walkthrough. It combines constraint-based layout generation with an assistant that understands architectural commands in English and Roman Urdu. Begin with a suggested model or design a layout from scratch.
 
+The [homepage](https://arch-ai-3d.vercel.app/) opens with an interactive three-storey residence, scroll-driven architectural viewpoints, and 14 selectable space previews. Choose **Start Building** to open [Design Studio](https://arch-ai-3d.vercel.app/studio) at **Plot Configuration**. The studio's **Home** link keeps your current draft available in the same browser tab while you explore the homepage.
+
 | Project information | Details |
 | --- | --- |
 | Developer Name | Shoaib Akram |
@@ -28,7 +30,7 @@ ArchAI 3D produces conceptual architectural visualizations. A professional surve
 
 ## Demonstration Guide
 
-1. Open the [**Live Demo**](https://arch-ai-3d.vercel.app/) in a WebGL-capable browser.
+1. Open the [**Live Demo**](https://arch-ai-3d.vercel.app/), explore the showcase, and choose **Start Building**.
 2. In **Plot Configuration**, choose a plot preset, a dimension pair, and a storey count. Continue to **Suggested Models**.
 3. Choose **View Details** to inspect a floor plan, then use **Select Model** to open the design in the studio.
 4. Try an assistant command such as `Add a balcony to the second floor` or `Main gate mashriq mein rakho`. Use **Floor** to inspect a storey and click a room to see its dimensions.
