@@ -36,6 +36,8 @@
         <button data-editor="plot" aria-pressed="true" aria-controls="editor-plot">{{ icon('plot') }}<span>Plot Configuration</span></button>
         <button data-editor="suggested" aria-pressed="false" aria-controls="editor-suggested">{{ icon('models') }}<span>Suggested Models</span></button>
         <button data-editor="studio" aria-pressed="false" aria-controls="editor-design">{{ icon('cube') }}<span>Design Studio</span></button>
+        <button data-editor="views" aria-pressed="false" aria-controls="editor-views">{{ icon('cube') }}<span>Building Views</span></button>
+        <button data-editor="rooms" aria-pressed="false" aria-controls="editor-rooms">{{ icon('plot') }}<span>Explore Rooms</span></button>
         <button data-editor="chat" aria-pressed="false" aria-controls="editor-chat">{{ icon('chat') }}<span>AI Assistant</span></button>
       </nav>
       <div class="rail-footer">{{ icon('info') }}<span>Conceptual designs</span></div>
@@ -132,6 +134,32 @@
         <button id="recommend-design" class="outline wide">Regenerate suggestions</button>
         <div id="recommend-results" aria-live="polite"></div>
       </section>
+      <section id="editor-views" class="editor-content" hidden>
+        <h2>Building Views</h2>
+        <div class="inspection-presets" role="group" aria-label="Building viewpoints">
+          <button type="button" data-inspection="front">Front elevation</button>
+          <button type="button" data-inspection="left">Left elevation</button>
+          <button type="button" data-inspection="right">Right elevation</button>
+          <button type="button" data-inspection="rear">Rear elevation</button>
+          <button type="button" data-inspection="orbit">360? exterior</button>
+          <button type="button" data-inspection="aerial">Aerial view</button>
+          <button type="button" data-inspection="interior">Interior view</button>
+          <button type="button" data-inspection="cutaway">Building cutaway</button>
+        </div>
+        <label class="inspection-field">Individual floor view <select id="inspection-floor"></select></label>
+      </section>
+      <section id="editor-rooms" class="editor-content" hidden>
+        <h2>Explore Rooms</h2>
+        <label class="inspection-field">Room or space <select id="inspection-room"></select></label>
+        <div class="row between" aria-label="Browse spaces">
+          <button type="button" id="inspection-prev" aria-label="Previous space">Previous</button>
+          <span id="inspection-count" class="small muted"></span>
+          <button type="button" id="inspection-next" aria-label="Next space">Next</button>
+        </div>
+        <dl id="inspection-measures" class="inspection-measures" aria-live="polite"></dl>
+        <p id="inspection-note" class="small muted" hidden></p>
+        <label id="inspection-context-field" class="toggle" hidden><input type="checkbox" id="inspection-context"> Show surrounding storey</label>
+      </section>
       <section id="editor-chat" class="editor-content" hidden>
         <h2>Design assistant</h2>
         <p id="assistant-context" class="assistant-context small"></p>
@@ -158,6 +186,20 @@
       </div>
     </aside>
     <section class="workspace" aria-label="Design previews">
+      <article class="panel viewport-panel" id="inspection-panel" hidden>
+        <div class="panel-heading">
+          <div class="viewport-heading">{{ icon('cube') }}<h2 id="inspection-title">Building Views</h2></div>
+          <div class="camera-controls" id="inspection-camera" role="group" aria-label="Inspection camera" hidden>
+            <button type="button" data-inspection-camera="in" aria-label="Zoom in" title="Zoom in">{{ icon('zoom-in') }}</button>
+            <button type="button" data-inspection-camera="out" aria-label="Zoom out" title="Zoom out">{{ icon('zoom-out') }}</button>
+            <button type="button" data-inspection-camera="reset" aria-label="Reset camera" title="Reset camera">{{ icon('reset') }}</button>
+          </div>
+        </div>
+        <div class="viewport inspection-stage" id="inspection-stage">
+          <div class="viewport-message" role="status" id="inspection-status">Opening 3D preview?</div>
+        </div>
+        <p class="inspection-hint small muted" id="inspection-hint" hidden>Drag or use the arrow keys to orbit.</p>
+      </article>
       <article class="panel viewport-panel" id="viewport-panel">
         <div class="panel-heading">
           <div class="viewport-heading">{{ icon('cube') }}<h2 id="view-title">Building exterior</h2></div>

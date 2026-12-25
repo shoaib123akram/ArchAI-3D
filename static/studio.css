@@ -409,3 +409,18 @@ dialog { max-height: calc(100dvh - 2rem); overflow: auto; }
 
 .stair-options { margin-top: .65rem; padding: .48rem; border: 1px solid var(--line); border-radius: 7px; }
 .stair-options > .fields { margin-top: .45rem; }
+
+.inspection-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin: .8rem 0 1.1rem; }
+.inspection-presets button { text-align: left; min-height: 2.5rem; white-space: normal; }
+.inspection-presets button[aria-pressed="true"] { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.inspection-field { display: grid; gap: .4rem; margin: .8rem 0; }
+.inspection-field select { width: 100%; min-width: 0; }
+.inspection-measures { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem .8rem; padding: .9rem 0; margin: .85rem 0 .4rem; border-top: 1px solid var(--line); }
+.inspection-measures dt { color: var(--muted); font-size: .77rem; }
+.inspection-measures dd { margin: .19rem 0 0; font-variant-numeric: tabular-nums; }
+.inspection-measures div:first-child { grid-column: 1 / -1; }
+.inspection-stage { background: radial-gradient(ellipse at 64% 34%, #3d3930, #221f1a 62%, #161513); }
+.inspection-stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y !important; cursor: grab; }
+.inspection-stage canvas:active { cursor: grabbing; }
+.inspection-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.inspection-hint { margin: .65rem .9rem; }

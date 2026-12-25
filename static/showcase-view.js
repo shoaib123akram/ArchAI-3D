@@ -1,6 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildModel } from "./model.js";
+import { buildModel, disposeModel } from "./model.js";
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const frontVectors = { South: [0,0,1], North: [0,0,-1], East: [1,0,0], West: [-1,0,0] };
@@ -19,21 +19,6 @@ function clip(box) {
 }
 
 const rangePadding = .82;
-const generated = new WeakMap();
-
-function copyModel(house) {
-  if (!generated.has(house)) generated.set(house, buildModel(house.project, house.plan));
-  const model = generated.get(house);
-  const group = model.group.clone();
-  const rootCopy = root => group.children[model.group.children.indexOf(root)];
-  const storeys = model.storeys.map(level => {
-    const root = rootCopy(level.root);
-    return { root, outside: root.children[level.root.children.indexOf(level.outside)],
-      ceilings: root.children[level.root.children.indexOf(level.ceilings)] };
-  });
-  return { group, storeys, terrace: rootCopy(model.terrace), yard: rootCopy(model.yard) };
-}
-
 let reflection;
 function environment() {
   if (reflection) return reflection;
@@ -51,32 +36,23 @@ function environment() {
   return reflection;
 }
 
-function light(scene, plan) {
+function light(scene) {
   scene.environment = environment();
   scene.environmentIntensity = .48;
   scene.add(new T.HemisphereLight("#d7e4ee", "#6b5444", 1.73));
   const sun = new T.DirectionalLight("#ffe2bd", 3.12);
-  const center = new T.Vector3(plan.plot.width / 2, 0, plan.plot.length / 2);
-  sun.target.position.copy(center);
-  sun.position.copy(center).add(vec([-14,24,16]));
   sun.castShadow = true;
   const shadowSize = matchMedia("(max-width: 730px)").matches ? 768 : 1536;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  const distance = Math.max(plan.plot.width, plan.plot.length) * .66;
-  Object.assign(sun.shadow.camera, { left: -distance, right: distance, top: distance, bottom: -distance, near: 1, far: 75 });
   sun.shadow.normalBias = .032;
   sun.shadow.bias = -.00014;
   sun.shadow.radius = 3;
   const rim = new T.DirectionalLight("#8aaebf", 1.22);
-  rim.position.copy(center).add(vec([8,12,-14]));
-  scene.add(sun, sun.target, rim);
-  const ground = new T.Mesh(new T.PlaneGeometry(160, 160), new T.ShadowMaterial({ opacity: .46 }));
+  const ground = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: .46 }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.copy(center);
-  ground.position.y = Math.min(-.57, plan.floors[0].y - .6);
   ground.receiveShadow = true;
-  scene.add(ground);
-  return ground;
+  scene.add(sun, sun.target, rim, ground);
+  return { sun, rim, ground };
 }
 
 const vec = xyz => new T.Vector3(...xyz);
@@ -84,10 +60,6 @@ const vec = xyz => new T.Vector3(...xyz);
 export class ShowcaseView {
   constructor(host, house) {
     this.host = host;
-    const { plan } = house;
-    this.plan = plan;
-    this.front = vec(frontVectors[plan.front]);
-    this.right = new T.Vector3(this.front.z, 0, -this.front.x);
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(36, 1, .06, 170);
     const canvas = document.createElement("canvas");
@@ -100,10 +72,9 @@ export class ShowcaseView {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
-    this.ground = light(this.scene, plan);
-    this.model = copyModel(house);
-    this.scene.add(this.model.group);
-    this.renderer.shadowMap.needsUpdate = true;
+    this.lighting = light(this.scene);
+    this.ground = this.lighting.ground;
+    this.setDesign(house);
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Interactive 3D view. Drag or use the arrow keys to rotate.");
     host.append(canvas);
@@ -112,7 +83,7 @@ export class ShowcaseView {
     this.controls.dampingFactor = .13;
     this.controls.enablePan = false;
     this.controls.enableZoom = false;
-    this.controls.minPolarAngle = .13;
+    this.controls.minPolarAngle = .018;
     this.controls.maxPolarAngle = Math.PI * .5;
     this.controls.rotateSpeed = .67;
     this.controls.addEventListener("change", () => this.draw());
@@ -141,6 +112,37 @@ export class ShowcaseView {
     this.visible = true;
     this.ready = true;
     this.resize();
+  }
+
+  setDesign({ project, plan }) {
+    if (this.plan === plan) return;
+    const model = buildModel(project, plan, () => this.draw());
+    if (this.model) {
+      this.scene.remove(this.model.group);
+      disposeModel(this.model);
+    }
+    this.model = model;
+    this.plan = plan;
+    this.front = vec(frontVectors[plan.front]);
+    this.right = new T.Vector3(this.front.z, 0, -this.front.x);
+    this.scene.add(model.group);
+    const { sun, rim, ground } = this.lighting;
+    const center = vec([plan.plot.width / 2, plan.roof.y / 2, plan.plot.length / 2]);
+    const extent = Math.max(plan.plot.width, plan.plot.length, plan.roof.y);
+    const distance = extent * .75;
+    this.camera.far = Math.max(170, extent * 7);
+    this.camera.updateProjectionMatrix();
+    sun.target.position.copy(center);
+    sun.position.copy(center).add(vec([-14,24,16]).setLength(distance + 24));
+    rim.position.copy(center).add(vec([8,12,-14]));
+    Object.assign(sun.shadow.camera, {
+      left: -distance, right: distance, top: distance, bottom: -distance, near: 1, far: distance * 2 + 35,
+    });
+    sun.shadow.camera.updateProjectionMatrix();
+    ground.position.set(center.x, -.57, center.z);
+    ground.scale.setScalar(Math.max(160, extent * 2));
+    this.presentation = null;
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   resize() {
@@ -196,6 +198,7 @@ export class ShowcaseView {
       const projected = Math.max(Math.abs(x - xOffset) / this.camera.aspect, Math.abs(y - yOffset));
       distance = Math.max(distance, z + projected / (tangent * (options.padding ?? rangePadding)));
     }
+    if (options.raise) origin.addScaledVector(up, -options.raise * tangent * distance);
     this.pose(origin.clone().addScaledVector(axis, distance), origin, fov, animate, options);
   }
 
@@ -206,17 +209,22 @@ export class ShowcaseView {
     const site = bounds({ x: 0, z: 0, width: plot.width, length: plot.length }, 0, roof.y + 2.3);
     const building = bounds(footprint, 0, roof.y + 2.3, 1.5);
     const direction = (x, y, z) => this.right.clone().multiplyScalar(x).addScaledVector(this.front, z).setY(y);
-    const levelNumber = { ground: 0, first: 1, second: 2 }[view];
+    const namedLevel = { ground: 0, first: 1, second: 2 }[view];
+    const index = view.startsWith("floor:") ? Number(view.slice(6)) : groundIndex + (namedLevel ?? -100);
+    const level = floors[index];
 
-    if (levelNumber !== undefined) {
-      const index = groundIndex + levelNumber, level = floors[index];
+    if (view === "rooftop") {
+      this.space({ key: "rooftop" }, false, animate);
+    } else if (level) {
       this.visibleParts({ floor: index, cut: true });
       this.fit(bounds(level.footprint, level.y, level.height, .6), direction(.68,1.22,1), 38, animate);
     } else if (view === "interior") {
-      const room = floors[groundIndex].rooms.find(item => item.kind === "TV lounge");
+      const ground = floors[groundIndex];
+      const room = ground.rooms.find(item => item.kind === "TV lounge") || ground.rooms[0] || ground.corridor;
+      const eye = ground.y + Math.min(1.58, (room.height ?? ground.height) * .67);
       this.visibleParts({ floor: groundIndex });
-      this.pose(vec([room.x + room.width * .77, floors[groundIndex].y + 1.58, room.z + room.length * .80]),
-        vec([room.x + room.width * .38, floors[groundIndex].y + 1.39, room.z + room.length * .2]),
+      this.pose(vec([room.x + room.width * .77, eye, room.z + room.length * .80]),
+        vec([room.x + room.width * .38, eye - .17, room.z + room.length * .2]),
         65, animate, { interior: true });
     } else if (view === "entrance") {
       this.space({ key: "entrance" }, false, animate);
@@ -225,14 +233,14 @@ export class ShowcaseView {
       const section = view === "cutaway";
       this.visibleParts({ yard: !section, roof: !section, cut: section, below: section });
       const angles = {
-        hero: [.79,.58,1], front: [.05,.36,1], left: [-1,.34,.07], right: [1,.34,.05],
-        rear: [-.06,.4,-1], orbit: [.8,.62,1], aerial: [.01,1,.02], cutaway: [.64,1.16,1],
+        hero: [.68,.42,1], front: [0,.001,1], left: [-1,.001,0], right: [1,.001,0],
+        rear: [0,.001,-1], orbit: [.8,.62,1], aerial: [.01,1,.02], cutaway: [.64,1.16,1],
       };
       const ground = bounds({ x: 0, z: 0, width: plot.width, length: plot.length }, -.45, 1.5, .55);
       const frame = section ? bounds(footprint, floors[0].y, roof.y - floors[0].y, 1.25)
         : view === "orbit" ? site : [building, ground];
-      this.fit(frame, direction(...angles[view]), 37, animate,
-        { orbit: view === "orbit", padding: view === "hero" ? .94 : rangePadding });
+      this.fit(frame, direction(...(angles[view] ?? angles.hero)), 37, animate,
+        { orbit: view === "orbit", padding: view === "hero" ? .94 : rangePadding, raise: view === "hero" ? .17 : 0 });
     }
     this.host.dataset.view = view;
   }
@@ -251,16 +259,16 @@ export class ShowcaseView {
     }
     if (key === "entrance") {
       const [x, z, dx, dz] = entrance;
-      const origin = vec([x, 1.3, z]);
+      const origin = vec([x, floors[groundIndex].y + 1.3, z]);
       const position = origin.clone().add(vec([-dx * 7 + dz * 2.4, 2, -dz * 7 - dx * 2.4]));
       this.visibleParts({ yard: true, roof: true });
       this.pose(position, origin, 43, animate);
       return;
     }
     if (key === "garage" || key === "basement") {
-      const bay = key === "garage" ? garage[0] :
-        { x: ramp.x, z: Math.min(ramp.start,ramp.bayEnd), width: ramp.width, length: Math.abs(ramp.bayEnd-ramp.start) };
-      const frame = bounds(bay, key === "garage" ? -.53 : -ramp.depth - .29, key === "garage" ? height + .7 : ramp.depth + .9);
+      const bay = rect ?? (key === "garage" ? garage[0] : ramp.bay);
+      const base = elevation ?? (key === "garage" ? 0 : -ramp.depth);
+      const frame = bounds(bay, base - .25, (height ?? 2.4) + .5, .06);
       this.visibleParts({ floor: -1, yard: true, bounds: frame.clone().expandByScalar(.08) });
       this.fit(frame, vec([1,key === "garage" ? .67 : 1.94,.82]), 39, animate);
       return;
@@ -270,7 +278,7 @@ export class ShowcaseView {
       this.fit(bounds(roof.footprint, roof.y - .2, 2.5), vec([.72,1.42,1]), 38, animate);
       return;
     }
-    const shape = key === "staircase" ? stairs : rect;
+    const shape = rect ?? stairs;
     const level = floors[floor];
     const isolation = bounds(shape, elevation - .24, height + .40, .11);
     if (rect?.uid) {
@@ -287,6 +295,7 @@ export class ShowcaseView {
   }
 
   pose(position, center, fov, animate, { interior = false, orbit = false } = {}) {
+    this.clearDamping();
     const distance = position.distanceTo(center);
     const minDistance = distance * (interior ? .42 : .52);
     this.controls.minDistance = minDistance;
@@ -306,6 +315,14 @@ export class ShowcaseView {
       if (orbit && !motion.matches) this.beginRevolution();
     }
     this.draw();
+  }
+
+  clearDamping() {
+    // OrbitControls retains an angular delta after dragging.
+    const damping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = damping;
   }
 
   beginRevolution() {
@@ -331,6 +348,7 @@ export class ShowcaseView {
 
   reset() {
     if (!this.home) return;
+    this.clearDamping();
     this.transition = null;
     this.revolving = null;
     this.camera.position.copy(this.home.position);

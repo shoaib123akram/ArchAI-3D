@@ -19,7 +19,7 @@ from plot_config import PRESETS, PlotError, area_m2, quantity, suggestions
 from recommendations import recommend
 from design_edits import alternative, changes as edit_changes, describe_project, rooms as indexed_rooms
 from local_vision import local_model_suggestions, model_name, translate_requirements
-from showcase import SPACES, STEPS
+from showcase import STEPS
 
 ROOT = Path(__file__).resolve().parent
 if os.getenv("ARCHAI_PUBLIC_DEMO") != "1":
@@ -104,7 +104,7 @@ def home():
     entry = request.args.get("open")
     if entry in ("new", "projects"):
         return redirect(url_for("index", open=entry))
-    return render_template("home.html", spaces=SPACES, steps=STEPS)
+    return render_template("home.html", steps=STEPS)
 
 @app.get("/api/bootstrap")
 def bootstrap():

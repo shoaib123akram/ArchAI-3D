@@ -10,10 +10,14 @@ HERO = re.compile(r"Design Your Space\.\s*Experience It in 3D\.")
 ARGS = ["--enable-gpu", "--use-angle=d3d11", "--enable-unsafe-swiftshader"]
 
 
+def settle(page):
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+
+
 def ready(page, stage):
     canvas = page.locator(stage + "[data-ready] canvas")
     expect(canvas).to_be_visible(timeout=25000)
-    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    settle(page)
     return canvas
 
 
@@ -30,10 +34,12 @@ def layout(page):
 
 
 def showcase(browser, base):
-    page = browser.new_page(viewport={"width": 1470, "height": 900}, reduced_motion="no-preference")
+    page = browser.new_page(viewport={"width": 1470, "height": 900})
     errors = watch(page)
     page.goto(base)
     expect(page.get_by_role("heading", name=HERO)).to_be_visible()
+    expect(page.locator("figcaption")).to_contain_text("Courtyard House")
+    expect(page.locator("#explore, #perspectives, a[href='#explore'], a[href='#perspectives']")).to_have_count(0)
     hero = ready(page, "#hero-stage")
     layout(page)
     before = hero.screenshot()
@@ -42,87 +48,111 @@ def showcase(browser, base):
     page.mouse.down()
     page.mouse.move(rect["x"] + 515, rect["y"] + 254, steps=15)
     page.mouse.up()
-    page.wait_for_timeout(380)
-    assert before != hero.screenshot(), "Hero rotation did not change its render"
-    page.mouse.wheel(0, 520)
-    page.wait_for_function("scrollY > 350")
-    page.locator("#story-stage").scroll_into_view_if_needed()
-    story = ready(page, "#story-stage")
-    page.locator("[data-scene='front']").click()
-    page.wait_for_timeout(980)
-    front = story.screenshot()
-    page.evaluate("""() => {
-      const chapter = document.querySelector("[data-scene=aerial]").getBoundingClientRect();
-      window.scrollTo({top: scrollY+chapter.top+chapter.height/2-innerHeight*.56,behavior:'instant'});
-    }""")
-    expect(page.locator("#story-view")).to_have_text("Top view")
-    for button in page.locator("[data-scene]").all():
-        button.click()
-        expect(button).to_have_attribute("aria-pressed", "true")
-        expect(page.locator("#story-view")).to_have_text(button.locator("strong").inner_text())
-    page.wait_for_timeout(980)
-    assert front != story.screenshot(), "Cutaway did not update the rendered residence"
-
-    nav = page.get_by_role("navigation")
-    for label, target in [("How It Works", "how-it-works"), ("Features", "features"),
-                          ("Home", "home"), ("Explore Designs", "explore")]:
-        nav.get_by_role("link", name=label, exact=True).click()
+    page.wait_for_timeout(300)
+    rotated = hero.screenshot()
+    assert before != rotated, "Hero rotation did not change its render"
+    page.get_by_role("button", name="Reset camera").click()
+    settle(page)
+    reset = hero.screenshot()
+    assert reset != rotated, "Reset did not change the rotated view"
+    page.get_by_role("button", name="Zoom in").click()
+    settle(page)
+    assert reset != hero.screenshot(), "Zoom did not change the hero render"
+    page.get_by_role("button", name="Zoom out").click()
+    page.get_by_role("button", name="Reset camera").click()
+    hero.press("ArrowRight")
+    settle(page)
+    assert before != hero.screenshot(), "Keyboard orbit did not change the hero render"
+    for label, target in [("How It Works", "how-it-works"), ("Features", "features"), ("Home", "home")]:
+        page.get_by_role("navigation").get_by_role("link", name=label, exact=True).click()
         expect(page).to_have_url(re.compile("#" + target + "$"))
-    gallery = ready(page, "#gallery-stage")
-    buttons = page.locator("[data-space]")
-    expect(buttons).to_have_count(13)
-    plan = page.request.get(base + "/static/showcase/house.json").json()["plan"]
-    by_kind = {kind: next(room for floor in plan["floors"] for room in floor["rooms"] if room["kind"] == kind)
-               for kind in ("Bedroom", "Kitchen", "Bathroom", "TV lounge", "Drawing room", "Dining room")}
-    bounds = dict(zip(("bedroom", "kitchen", "bathroom", "lounge", "drawing", "dining"), by_kind.values()))
-    bounds.update(residence=plan["footprint"], garage=plan["garage"][0], basement=plan["ramp"]["bay"],
-                  staircase=plan["stairs"], balcony=plan["floors"][2]["balconyRect"], rooftop=plan["roof"]["footprint"])
-    images = set()
-    for button in buttons.all():
-        button.click()
-        key = button.get_attribute("data-space")
-        expect(page.locator("#space-title")).to_have_text(button.inner_text())
-        expect(button).to_have_attribute("aria-pressed", "true")
-        expect(page.locator("#gallery-stage")).to_have_attribute("data-view", key)
-        for field, label in [("width", "Width"), ("length", "Length")]:
-            if key in bounds:
-                value = page.locator("#space-measures div").filter(has_text=label).locator("dd").inner_text()
-                assert float(value.split()[0].replace(",", "")) == bounds[key][field], (key, label, value)
-        page.wait_for_timeout(960)
-        images.add(gallery.screenshot())
-    assert len(images) == 13, "Every category must render its own view"
-    page.get_by_role("button", name="Next space").click()
-    expect(page.locator("#space-title")).to_have_text("Complete House")
-    page.get_by_role("button", name="Previous space").click()
-    expect(page.locator("#space-title")).to_have_text("Rooftop")
-    before = gallery.screenshot()
-    page.get_by_role("button", name="Zoom in", exact=True).click()
-    page.wait_for_timeout(200)
-    assert before != gallery.screenshot(), "Zoom did not change the gallery view"
-    page.get_by_role("button", name="Zoom out", exact=True).click()
-    page.get_by_role("button", name="Reset camera", exact=True).click()
-    gallery.press("ArrowRight")
-    assert before != gallery.screenshot(), "Keyboard orbit did not change the view"
-    page.locator("[data-space=bedroom]").click()
-    page.locator("#example-plans summary").click()
-    expect(page.locator("#example-floor")).to_have_value("2")
-    bedroom = page.locator("#example-plan [data-room-id='" + by_kind["Bedroom"]["uid"] + "']")
-    expect(bedroom).to_have_attribute("aria-pressed", "true")
-    page.locator("#space-context").click()
-    expect(page.locator("#space-context")).to_have_text("Isolate space")
-    page.locator("#example-floor").select_option("0")
-    expect(page.locator("#example-plan svg")).to_have_attribute("aria-label", "Basement floor plan")
-    expect(page.locator("#example-plan")).to_contain_text("Basement parking")
-    with page.expect_popup() as example:
-        page.get_by_role("link", name="Edit this house in Design Studio").click()
-    expect(example.value.locator("#name")).to_have_value("Courtyard Residence", timeout=25000)
-    expect(example.value.locator("#view-floor option")).to_have_count(5)
-    expect(example.value.locator("#project-meta")).to_contain_text("3 storeys + basement")
-    expect(example.value.locator("#viewport canvas")).to_be_visible(timeout=25000)
-    example.value.close()
     assert not errors, errors
     page.close()
-    print("PASS: navigation, scroll views, 13 synchronized previews, measurements, plans and example editor", flush=True)
+    print("PASS: simplified homepage, Courtyard House, navigation, mouse and keyboard orbit, zoom and reset", flush=True)
+
+
+def inspect_project(browser, base):
+    page = browser.new_page(viewport={"width": 1440, "height": 930}, reduced_motion="reduce")
+    errors = watch(page)
+    page.goto(base + "/studio?example=courtyard")
+    expect(page.locator("#name")).to_have_value("Courtyard Residence", timeout=25000)
+    nav = page.locator("[aria-label=Workflow]")
+    assert nav.locator("button").all_inner_texts() == [
+        "Plot Configuration", "Suggested Models", "Design Studio", "Building Views", "Explore Rooms", "AI Assistant",
+    ]
+    plan = page.request.get(base + "/static/showcase/house.json").json()["plan"]
+    nav.get_by_role("button", name="Building Views").click()
+    canvas = ready(page, "#inspection-stage")
+    images = set()
+    for preset in page.locator("[data-inspection]").all():
+        preset.click()
+        expect(preset).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#inspection-title")).to_have_text(preset.inner_text())
+        expect(page.locator("#inspection-stage")).to_have_attribute("data-view", preset.get_attribute("data-inspection"))
+        settle(page)
+        images.add(canvas.screenshot())
+    assert len(images) == 8, "Every building viewpoint should have a distinct 3D composition"
+    for i, floor in enumerate(plan["floors"]):
+        page.locator("#inspection-floor").select_option("floor:" + str(i))
+        expect(page.locator("#inspection-title")).to_have_text(floor["name"])
+        expect(page.locator("#plan-title")).to_have_text(floor["name"] + " plan")
+    page.locator("#inspection-floor").select_option("rooftop")
+    expect(page.locator("#plan-title")).to_have_text("Rooftop plan")
+    nav.get_by_role("button", name="Explore Rooms").click()
+    expect(page.locator("#inspection-room optgroup")).to_have_count(5)
+    options = page.locator("#inspection-room option")
+    for label in ("Basement Parking", "TV lounge", "Kitchen", "Bathroom", "Dining room", "Drawing room",
+                  "Garage", "Main Entrance", "Staircase", "Balcony", "Rooftop"):
+        assert label in options.all_inner_texts()
+    expect(options.filter(has_text=re.compile("^Bedroom$"))).to_have_count(2)
+
+    def dimensions(room, level):
+        page.locator("#inspection-room").select_option(room["uid"])
+        expect(page.locator("#plan-title")).to_have_text(level + " plan")
+        expect(page.locator("#inspection-title")).to_contain_text(room["name"])
+        measured = page.locator("#inspection-measures dd").all_inner_texts()
+        assert measured[0] == level, measured
+        actual = [float(item.split()[0]) for item in measured[1:]]
+        target = [round(value, 2) for value in (room["length"], room["width"], room["height"], room["length"] * room["width"])]
+        assert actual == target, (actual, target)
+        expect(page.locator("#plan-frame [data-room-id='" + room["uid"] + "']")).to_have_attribute("aria-pressed", "true")
+
+    for level in plan["floors"]:
+        for room in level["rooms"]:
+            dimensions(room, level["name"])
+    ground = plan["floors"][plan["groundIndex"]]
+    kitchen = next(room for room in ground["rooms"] if room["kind"] == "Kitchen")
+    dimensions(kitchen, ground["name"])
+    without_context = canvas.screenshot()
+    page.locator("#inspection-context").check()
+    settle(page)
+    assert without_context != canvas.screenshot()
+    page.locator("#inspection-context").uncheck()
+    page.locator("#inspection-next").click()
+    assert page.locator("#inspection-room").input_value() != kitchen["uid"]
+    page.locator("#inspection-prev").click()
+    expect(page.locator("#inspection-room")).to_have_value(kitchen["uid"])
+    page.screenshot(path=RESULTS / "courtyard-room-inspection.png")
+    nav.get_by_role("button", name="AI Assistant").click()
+    page.locator("#chat-input").fill("Increase the ground floor kitchen length by 1 foot")
+    with page.expect_response(lambda res: res.url.endswith("/api/chat"), timeout=40000) as sent:
+        page.locator("#send-chat").click()
+    result = sent.value.json()
+    assert result["changed"], result.get("reply")
+    expect(page.locator("#assistant-result")).to_contain_text("Validated")
+    ground = result["plan"]["floors"][result["plan"]["groundIndex"]]
+    updated = next(room for room in ground["rooms"] if room["uid"] == kitchen["uid"])
+    assert updated["length"] > kitchen["length"]
+    nav.get_by_role("button", name="Explore Rooms").click()
+    expect(page.locator("#inspection-room")).to_have_value(updated["uid"])
+    dimensions(updated, ground["name"])
+    assert without_context != canvas.screenshot(), "AI resize must replace the inspection geometry"
+    nav.get_by_role("button", name="Design Studio").click()
+    expect(page.locator("#viewport canvas")).to_be_visible()
+    expect(page.locator("#inspection-panel")).to_be_hidden()
+    assert not errors, errors
+    page.close()
+    print("PASS: eight building views, dynamic floors and spaces, room isolation, plan highlights and live AI resize", flush=True)
 
 
 def studio_workflow(browser, base):
@@ -219,11 +249,15 @@ def responsive(browser, p, base):
                 cdp.send("Input.dispatchTouchEvent", {"type":"touchMove", "touchPoints":[{"x":start + i * 9, "y":y}]})
             cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
             assert initial != hero.screenshot(), "Touch orbit did not change the mobile hero"
-        page.get_by_role("navigation").get_by_role("link",name="Explore Designs").click()
-        ready(page,"#gallery-stage")
-        page.get_by_role("button", name="Bedroom", exact=True).click()
-        expect(page.locator("#space-description")).to_contain_text("unfurnished")
-        layout(page)
+        page.screenshot(path=RESULTS / (device.replace(" ", "-") + "-courtyard-home.png"))
+        page.locator(".hero a").filter(has_text="Start Building").click()
+        expect(page.locator("#name")).to_have_value("Courtyard House", timeout=25000)
+        page.get_by_role("button", name="Explore Rooms", exact=True).click()
+        ready(page, "#inspection-stage")
+        page.locator("#inspection-room").select_option(label="Bedroom 2")
+        expect(page.locator("#inspection-title")).to_contain_text("Bedroom 2")
+        expect(page.locator("#plan-title")).to_have_text("First floor plan")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Studio horizontal overflow"
         assert not errors, errors
         context.close()
     print("PASS: phone and tablet layouts, touch orbit and reduced motion", flush=True)
@@ -236,15 +270,11 @@ def fallback(p, base):
     page.goto(base)
     page.wait_for_function("document.querySelector('#hero-stage img').naturalWidth > 0")
     expect(page.locator("#hero-stage canvas")).to_have_count(0)
-    page.get_by_role("navigation").get_by_role("link",name="Explore Designs").click()
-    page.get_by_role("button", name="Kitchen", exact=True).click()
-    page.wait_for_function("document.querySelector('#gallery-stage img').naturalWidth > 0")
-    expect(page.locator("#gallery-stage img")).to_have_attribute("src", re.compile("space-kitchen.webp$"))
-    expect(page.locator("#gallery-stage canvas")).to_have_count(0)
-    expect(page.locator("#space-measures")).to_contain_text("Area")
+    expect(page.locator("#hero-stage img")).to_have_attribute("src", re.compile("courtyard-house.webp$"))
+    expect(page.locator("#hero-camera")).to_be_hidden()
     assert not errors, errors
     browser.close()
-    print("PASS: WebGL-off fallback retains the gallery and measurements", flush=True)
+    print("PASS: WebGL-off fallback shows the same Courtyard House", flush=True)
 
 
 if __name__ == "__main__":
@@ -252,6 +282,7 @@ if __name__ == "__main__":
     with (nullcontext(sys.argv[1].rstrip("/")) if len(sys.argv) > 1 else server()) as base, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge", headless=True, args=ARGS)
         showcase(browser, base)
+        inspect_project(browser, base)
         responsive(browser, playwright, base)
         studio_workflow(browser, base)
         browser.close()

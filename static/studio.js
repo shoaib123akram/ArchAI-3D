@@ -13,6 +13,23 @@ const state = { mode: "exterior", floor: 0, editorFloor: 0, id: null, messages: 
   revision: 0, draftDirty: false, unsaved: false, requests: new Set(),
   camera: { exterior: "perspective", floor: "perspective" }, rotating: false };
 let view, plotEditor, catalog, noticeTimer, componentEditor, assistantUndo, currentPlanViewport;
+let editorSection = "plot", exploration, explorationModule;
+const inspecting = () => editorSection === "views" || editorSection === "rooms";
+
+async function syncExploration() {
+  if (!inspecting() || !state.plan) return;
+  try {
+    explorationModule ??= import("./studio-exploration.js");
+    const { StudioExploration } = await explorationModule;
+    if (!inspecting()) return;
+    exploration ??= new StudioExploration(index => setFloor(index, false));
+    exploration.show(editorSection, state.valid, state.plan);
+  } catch (error) {
+    $("inspection-status").textContent = "Could not open the building preview. The floor plan is still available below.";
+    console.warn("Building inspection unavailable.", error);
+  }
+}
+
 let tourReport = { status: "ready" }, planningTour = false, inaccessibleSignature = "";
 const firstPerson = mode => mode === "walk" || mode === "tour";
 
@@ -480,6 +497,10 @@ function renderPlan() {
     "Select a room to inspect its measurements.";
   const furniture = view?.plan === plan ? view.model?.storeys[floor]?.furnitureSolids : undefined;
   const svg = drawPlan(plan, floor, (room, shape) => {
+    if (editorSection === "rooms" && exploration) {
+      exploration.selectRoom(room.uid);
+      return;
+    }
     for (const selected of svg.querySelectorAll(".room-shape[aria-pressed='true']")) {
       selected.removeAttribute("aria-pressed");
       selected.setAttribute("stroke", "none");
@@ -500,6 +521,13 @@ function renderPlan() {
       view?.selectRoom(room);
     }
   }, furniture);
+  if (editorSection === "rooms" && exploration?.plan === plan && exploration.room?.floor === floor) {
+    const room = exploration.room;
+    const selected = [...svg.querySelectorAll("[data-room-id]")].find(shape => shape.dataset.roomId === room.id);
+    selected?.setAttribute("aria-pressed", "true");
+    selected?.setAttribute("stroke", "#815023");
+    $("room-info").textContent = room.name;
+  }
   $("plan-frame").replaceChildren(svg);
   currentPlanViewport = planViewport(svg);
 }
@@ -743,11 +771,19 @@ function accept(response, reset = false) {
   renderEditor(reset);
   setFloor(state.floor);
   componentEditor?.synchronize(state.project, reset);
+  syncExploration();
 }
 
 function setEditor(name) {
   const studio = name === "studio" || name === "design";
   const section = studio ? "studio" : name;
+  const wasInspecting = inspecting();
+  editorSection = section;
+  if (inspecting() && firstPerson(state.mode)) setMode("exterior");
+  $("viewport-panel").hidden = inspecting();
+  $("inspection-panel").hidden = !inspecting();
+  if (inspecting()) syncExploration();
+  else if (wasInspecting && state.plan) renderPlan();
   if (name === "studio") name = "design";
   for (const tab of all("[data-editor]")) {
     tab.setAttribute("aria-pressed", tab.dataset.editor === section);

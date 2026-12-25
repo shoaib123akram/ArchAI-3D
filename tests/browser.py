@@ -926,7 +926,7 @@ def guided_controls(browser, base, phone=None):
     if not phone:
         studio_tool(page)
         expect(page.locator("#studio-tools, #editor-wizard, #editor-components")).to_have_count(0)
-        expect(page.locator("[data-editor]")).to_have_count(4)
+        expect(page.locator("[data-editor]")).to_have_count(6)
         expect(page.locator("#model-details")).to_be_visible()
         page.locator("#add-floor").click()
         page.locator("#generate").click()

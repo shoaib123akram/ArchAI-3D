@@ -13,7 +13,6 @@
     {"imports":{"three":"/static/vendor/three/build/three.module.js","three/addons/":"/static/vendor/three/examples/jsm/"}}
   </script>
   <script type="module" src="{{ url_for('static', filename='landing.js') }}"></script>
-  <script type="application/json" id="space-data">{{ spaces | tojson }}</script>
 </head>
 {% from "icons.html" import icon %}
 <body>
@@ -22,7 +21,7 @@
   <div class="site-width header-inner">
     <a class="identity" href="#home" aria-label="ArchAI 3D home">{{ icon('cube') }}<span>ArchAI <b>3D</b></span></a>
     <nav class="navigation" aria-label="Main navigation">
-      <a href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="#explore">Explore Designs</a><a href="#features">Features</a>
+      <a href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="#features">Features</a>
     </nav>
     <a class="action header-action" href="{{ url_for('index') }}">Start Building <span aria-hidden="true">↗</span></a>
   </div>
@@ -34,90 +33,19 @@
       <p>Transform your plot and ideas into professional architectural floor plans and interactive 3D buildings with ArchAI 3D.</p>
       <div class="actions">
         <a class="action" href="{{ url_for('index') }}">Start Building <span aria-hidden="true">↗</span></a>
-        <a class="action secondary" href="#explore">Explore Designs <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <figure class="hero-figure">
       <div class="showcase-stage hero-stage" id="hero-stage">
-        <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Courtyard Residence, a three-storey house generated in Design Studio" fetchpriority="high" width="1000" height="680">
+        <img class="stage-poster" src="{{ url_for('static', filename='showcase/courtyard-house.webp') }}" alt="Courtyard House, a three-storey house generated in Design Studio" fetchpriority="high" width="1222" height="903">
+        <div class="hero-camera" id="hero-camera" role="group" aria-label="Courtyard House camera" hidden>
+          <button type="button" data-hero-camera="in" aria-label="Zoom in" title="Zoom in">{{ icon('zoom-in') }}</button>
+          <button type="button" data-hero-camera="out" aria-label="Zoom out" title="Zoom out">{{ icon('zoom-out') }}</button>
+          <button type="button" data-hero-camera="reset" aria-label="Reset camera" title="Reset camera">{{ icon('reset') }}</button>
+        </div>
       </div>
-      <figcaption><span>Courtyard Residence · Generated in Design Studio</span><span class="interactive-hint" hidden>Drag to orbit</span></figcaption>
+      <figcaption><span>Courtyard House · Generated in Design Studio</span><span class="interactive-hint" hidden>Drag to orbit</span></figcaption>
     </figure>
-  </section>
-
-  <section class="section story-section" id="perspectives" aria-labelledby="perspectives-title">
-    <div class="section-heading site-width">
-      <h2 id="perspectives-title">See the whole design.</h2>
-      <p>Follow the residence from its street elevation to the spaces inside.</p>
-    </div>
-    <div class="site-width story">
-      <div class="story-display">
-        <div class="showcase-stage story-stage" id="story-stage">
-          <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Three-storey residence in an exterior elevation" loading="lazy" width="1000" height="680">
-        </div>
-        <div class="story-caption"><span id="story-view">Front elevation</span><span class="interactive-hint" hidden>Drag to orbit</span></div>
-      </div>
-      <div class="story-scenes" aria-label="Architectural viewpoints">
-        <button type="button" data-scene="front" aria-pressed="true"><strong>Front elevation</strong><span>Stone cladding, glazed balconies and the main door face the plot entrance.</span></button>
-        <button type="button" data-scene="left" aria-pressed="false"><strong>Left elevation</strong><span>Inspect the side windows and stepped upper storeys.</span></button>
-        <button type="button" data-scene="right" aria-pressed="false"><strong>Right elevation</strong><span>See the covered parking bay and the separate basement ramp.</span></button>
-        <button type="button" data-scene="rear" aria-pressed="false"><strong>Rear elevation</strong><span>See the garden, rear façade and upper terraces.</span></button>
-        <button type="button" data-scene="orbit" aria-pressed="false"><strong>360° exterior</strong><span>Orbit the whole site, boundary walls and all four elevations.</span></button>
-        <button type="button" data-scene="aerial" aria-pressed="false"><strong>Top view</strong><span>Read the plot, setbacks and roof terraces together.</span></button>
-        <button type="button" data-scene="entrance" aria-pressed="false"><strong>Main entrance</strong><span>Look closer at the recessed entry, driveway and boundary gate.</span></button>
-        <button type="button" data-scene="ground" aria-pressed="false"><strong>Ground floor</strong><span>See the lounge, drawing room, kitchen and dining room on the main level.</span></button>
-        <button type="button" data-scene="first" aria-pressed="false"><strong>First floor</strong><span>Inspect the bedroom level and its front balcony.</span></button>
-        <button type="button" data-scene="second" aria-pressed="false"><strong>Second floor</strong><span>Inspect the upper bedroom, office and balcony.</span></button>
-        <button type="button" data-scene="interior" aria-pressed="false"><strong>Interior space</strong><span>Step inside the ground-floor TV lounge.</span></button>
-        <button type="button" data-scene="cutaway" aria-pressed="false"><strong>Building cutaway</strong><span>Reveal the relationship between the rooms, stair and upper floors.</span></button>
-      </div>
-    </div>
-  </section>
-
-  <section id="explore" class="section gallery-section site-width" aria-labelledby="explore-title">
-    <div class="section-heading"><h2 id="explore-title">Explore Architectural Spaces in 3D</h2></div>
-    <div class="gallery">
-      <div class="gallery-view">
-        <div id="gallery-stage" class="showcase-stage gallery-stage">
-          <img class="stage-poster" src="{{ url_for('static', filename='showcase/residence.webp') }}" alt="Complete house preview" loading="lazy" width="1000" height="680">
-        </div>
-        <div class="gallery-toolbar">
-          <div class="step-controls">
-            <button type="button" id="space-prev" aria-label="Previous space">←</button>
-            <span id="space-count">01 / {{ spaces | length }}</span>
-            <button type="button" id="space-next" aria-label="Next space">→</button>
-          </div>
-          <div class="zoom-controls" aria-label="Preview camera" hidden>
-            <button type="button" class="context-toggle" id="space-context" aria-pressed="false" hidden>Show storey</button>
-            <button type="button" id="space-out" aria-label="Zoom out">{{ icon('zoom-out') }}</button>
-            <button type="button" id="space-in" aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-            <button type="button" id="space-reset" aria-label="Reset camera">{{ icon('reset') }}</button>
-          </div>
-        </div>
-      </div>
-      <div class="gallery-info">
-        <div aria-live="polite">
-          <h3 id="space-title">Complete House</h3>
-          <p id="space-description">Courtyard Residence has three above-ground storeys, covered parking and a basement ramp.</p>
-          <p id="space-level" class="space-level" hidden></p>
-          <dl id="space-measures" class="measurements"></dl>
-        </div>
-        <div class="space-options" aria-label="Architectural space">
-          {% for space in spaces %}
-          <button type="button" data-space="{{ space.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ space.name }}</button>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-    <details class="example-plans" id="example-plans">
-      <summary>Measured floor plans</summary>
-      <div class="example-plan-content">
-        <label for="example-floor">Courtyard Residence <select id="example-floor" aria-label="Example floor plan"></select></label>
-        <div id="example-plan" aria-live="polite"></div>
-        <p id="example-room" aria-live="polite"></p>
-        <a class="action secondary" href="{{ url_for('index', example='courtyard') }}" target="_blank" rel="noopener">Edit this house in Design Studio <span aria-hidden="true">↗</span></a>
-      </div>
-    </details>
   </section>
 
   <section id="how-it-works" class="section process-section" aria-labelledby="process-title">
@@ -126,7 +54,6 @@
       <ol class="process">
         {% for step in steps %}
         <li>
-          <img src="{{ url_for('static', filename='showcase/' ~ step.image ~ '.webp') }}" alt="{{ step.alt }}" loading="lazy" width="620" height="390">
           <div><span class="step-number">0{{ loop.index }}</span><h3>{{ step.name }}</h3><p>{{ step.description }}</p></div>
         </li>
         {% endfor %}
